@@ -1163,6 +1163,7 @@ function invoiceSheet() {
         ${inv.hasLocationSummary ? `<p class="badges">${chip('Location summary · unverified')}</p>` : ''}</div>
       <p class="how">${esc(inv.reasons.join(' · '))}</p>
       ${lines}
+      ${answering ? `<label class="row"><input type="checkbox" id="invoice-decrease-grant" ${dd?.allowDecrease ? 'checked' : ''}><span>Auto-accept my next lower share for these receipts. Ask me about new items or recipients.</span></label>` : ''}
       ${answering && !dd ? `${formError()}<div style="display:grid;gap:8px"><button class="btn" data-action="answer-invoice" data-decision="accept">Accept as is</button>
         <button class="btn secondary" data-action="start-dispute">An expense is wrong</button></div>` : ''}
       ${answering ? form : `<p class="group-note">${inv.status === 'accepted' ? 'Accepted.' : inv.status === 'disputed' ? 'Disputed.' : 'This invoice was replaced because an expense changed.'}</p>`}`,
@@ -1605,7 +1606,7 @@ async function agentAct(name, d) {
     state.disputeDraft = null;
     openAgentSheet('invoice', d.id);
   } else if (name === 'start-dispute') {
-    state.disputeDraft = { picks: {}, found: null, scan: null };
+    state.disputeDraft = { picks: {}, found: null, scan: null, allowDecrease: Boolean(document.getElementById('invoice-decrease-grant')?.checked) };
     state.noLinesHint = null;
     const visits = savedVisits(); // 이 정산에 이미 올려 둔 타임라인이 있으면 바로 찾아 골라 둔다
     if (visits) scanDispute(visits);
@@ -1673,7 +1674,8 @@ async function agentAct(name, d) {
     await post('/location/revoke');
   } else if (name === 'answer-invoice') {
     const dd = state.disputeDraft;
-    let body = { decision: 'accept' };
+    const allowDecrease = Boolean(document.getElementById('invoice-decrease-grant')?.checked);
+    let body = { decision: 'accept', allowDecrease };
     if (d.decision === 'dispute') {
       const ids = disputable(byId('invoices', state.ref)).map((e) => e.id).filter((id) => id in dd.picks);
       if (!ids.length) return;
@@ -1687,7 +1689,7 @@ async function agentAct(name, d) {
           return renderSheet();
         }
       }
-      body = { decision: 'dispute', disputes: ids.map((id) => ({ expenseId: id, claim: dd.picks[id] })) };
+      body = { decision: 'dispute', allowDecrease, disputes: ids.map((id) => ({ expenseId: id, claim: dd.picks[id] })) };
     }
     if (await post(`/invoices/${enc(state.ref)}/answer`, body)) {
       state.disputeDraft = null;
@@ -1877,6 +1879,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('input', (e) => {
   if (e.target.dataset?.cf) setup.create[e.target.dataset.cf] = e.target.value;
   if (e.target.dataset?.cf === 'name' && setup.create.preset) { setup.create.preset = false; delete e.target.dataset.selectAll; } // 고쳐 적은 이름은 다시 누를 때 통째로 고르지 않는다
+  if (e.target.id === 'invoice-decrease-grant' && state.disputeDraft) state.disputeDraft.allowDecrease = e.target.checked;
   if (e.target.dataset?.claim !== undefined && state.disputeDraft?.picks) state.disputeDraft.picks[e.target.dataset.claim] = e.target.value;
   if (e.target.dataset?.rd !== undefined && state.rejectDraft) state.rejectDraft.reason = e.target.value;
   if (e.target.dataset?.pf && state.payoutDraft) state.payoutDraft[e.target.dataset.pf] = e.target.value;

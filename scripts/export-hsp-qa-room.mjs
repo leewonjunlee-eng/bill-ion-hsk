@@ -10,7 +10,7 @@ try {
     throw new Error('Usage: node scripts/export-hsp-qa-room.mjs <qa-wallet-config.json> <new-current-manifest.json>');
   }
   const config = JSON.parse(await readFile(configFile, 'utf8'));
-  const room = openHspDemoStore(fileURLToPath(new URL('../.hsp-demo.sqlite', import.meta.url)));
+  const room = openHspDemoStore(fileURLToPath(new URL('../.hsp-demo.sqlite', import.meta.url)), process.env.BILLION_HSP_RUN);
   let orders;
   try {
     const { manifest, approval, participants, message } = prepareQaManifestFromRoom({ roomStore: room, config });

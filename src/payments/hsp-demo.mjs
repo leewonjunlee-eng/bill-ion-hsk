@@ -37,13 +37,27 @@ function buildSnapshot(version, expiresAt, alloc, mediation) {
   const snapshot = {
     roomId: ROOM, id: `v${version}`, version, expiresAt, lines, shares, mediation,
     payment: {
-      id: PAYABLE_EDGE, payer: 'b', payee: 'a', token: 'MOCK', decimals: 6,
+      network: 'local-demo', id: PAYABLE_EDGE, payer: 'b', payee: 'a', token: 'MOCK', decimals: 6,
       atomicPerHalfUnit: '5000', atomicAmount: (BigInt(shares.b) * 5000n).toString(),
     },
     unpaidEdge: 'c-to-a',
   };
   const hash = createHash('sha256').update(JSON.stringify(['bill-ion-local-hsp-demo', snapshot])).digest('hex');
   return { ...snapshot, hash };
+}
+
+// A decrease grant is tied to one authenticated member and the exact source receipt.
+export function coversDecrease(previous, next, uid) {
+  if (next.roomId !== previous.roomId || next.version !== previous.version + 1 ||
+      next.expiresAt !== previous.expiresAt || !(next.shares[uid] < previous.shares[uid])) return false;
+  const terms = ['network', 'payer', 'payee', 'token', 'decimals', 'atomicPerHalfUnit', 'id'];
+  if (!terms.every((key) => previous.payment[key] != null && previous.payment[key] === next.payment[key])) return false;
+  if (next.lines.length !== previous.lines.length) return false;
+  return previous.lines.every((before, index) => {
+    const after = next.lines[index];
+    return ['id', 'label', 'time', 'halfUnits'].every((key) => before[key] === after[key]) &&
+      (!after.members.includes(uid) || before.members.includes(uid));
+  });
 }
 
 async function fields(req, allowed) {
@@ -93,12 +107,25 @@ export function registerHspDemoRoutes(routes, {
   }
 
   function view(state) {
-    return { mode: 'mock', current: currentOf(state), previous: state.version === 2 ? state.snapshots[0] : null, requiredApprovers: MEMBERS, approvals: state.approvals, payment: state.payment };
+    return { mode: 'mock', current: currentOf(state), previous: state.version === 2 ? state.snapshots[0] : null, requiredApprovers: MEMBERS, approvals: state.approvals, decreaseConsent: Object.keys(state.decreaseGrants ?? {}), approvalSources: state.approvalSources ?? {}, payment: state.payment };
   }
 
   routes.get(ROOT, async ({ req, params }) => {
     await member(req, params.id);
     return view(read() ?? change((state) => state));
+  });
+
+  routes.post(`${ROOT}/snapshots/:snapshotId/decrease-consent`, async ({ req, params }) => {
+    const uid = await member(req, params.id);
+    const { snapshotHash } = await fields(req, ['snapshotHash']);
+    return change((state) => {
+      const current = currentOf(state);
+      matchSnapshot(current, params.snapshotId, snapshotHash);
+      requireUnexpired(current);
+      if (state.version !== 1 || state.payment) throw new HttpError(409, 'REVISION_LOCKED');
+      (state.decreaseGrants ??= {})[uid] = snapshotHash;
+      return view(state);
+    });
   });
 
   routes.post(`${ROOT}/revise`, async ({ req, params }) => {
@@ -123,7 +150,24 @@ export function registerHspDemoRoutes(routes, {
         source, summary, claim: DISPUTE.claim, counter: COUNTER[0],
       })];
       state.version = 2;
-      state.approvals = [];
+      const [before, after] = state.snapshots;
+      state.approvals = MEMBERS.filter((id) => state.decreaseGrants?.[id] === before.hash && coversDecrease(before, after, id));
+      state.approvalSources = Object.fromEntries(state.approvals.map((id) => [id, 'decrease']));
+      return view(state);
+    });
+  });
+
+  routes.post(`${ROOT}/snapshots/:snapshotId/propose`, async ({ req, params }) => {
+    const uid = await member(req, params.id);
+    const { snapshotHash } = await fields(req, ['snapshotHash']);
+    return change((state) => {
+      const current = currentOf(state);
+      matchSnapshot(current, params.snapshotId, snapshotHash);
+      requireUnexpired(current);
+      if (uid !== RECEIPT.payer) throw new HttpError(403, 'PROPOSER_REQUIRED');
+      if (current.version !== 2 || state.payment) throw new HttpError(409, 'REVISION_LOCKED');
+      if (!state.approvals.includes(uid)) state.approvals.push(uid);
+      (state.approvalSources ??= {})[uid] = 'proposal';
       return view(state);
     });
   });
@@ -136,6 +180,7 @@ export function registerHspDemoRoutes(routes, {
       matchSnapshot(current, params.snapshotId, snapshotHash);
       requireUnexpired(current);
       if (!state.approvals.includes(uid)) state.approvals.push(uid);
+      (state.approvalSources ??= {})[uid] ??= 'manual';
       return { snapshotId: current.id, approvedBy: uid, approvals: state.approvals };
     });
   });

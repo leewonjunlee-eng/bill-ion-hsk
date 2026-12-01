@@ -65,7 +65,7 @@ test('persists before QA submission and does not replay an ambiguous signed paym
   const order = { ...terms, payer: signer.address, flowId: 'flow-a', merchantName: 'Bill:ION', revisionCommitment: revision, status: 'ORDER_CREATED' };
   const prepared = fixture(order);
   prepared.cart_hash = 'b'.repeat(64);
-  prepared.payment_mandate_contents.payment_response.details.request_id = order.paymentRequestId;
+  prepared.payment_mandate_contents.payment_response.request_id = order.paymentRequestId;
   const typed = validateHspSigningRequest(prepared, order, now);
   const signature = await signer.signTypedData(typed.domain, { [typed.primaryType]: typed.types[typed.primaryType] }, typed.message);
   store.reserve({ ...order, status: 'CREATING' });
@@ -77,8 +77,8 @@ test('persists before QA submission and does not replay an ambiguous signed paym
       assert.equal(store.read(revision).status, 'FINALIZING');
       const payload = structuredClone(prepared.payment_payload);
       payload.payload.signature = signature;
-      return { payment_mandate_json: JSON.stringify({ contents: { payment_response: { details: {
-        request_id: order.paymentRequestId, payment_payload: Buffer.from(JSON.stringify(payload)).toString('base64'),
+      return { payment_mandate_json: JSON.stringify({ payment_mandate: { payment_mandate_contents: { payment_response: {
+        request_id: order.paymentRequestId, details: { payment_payload: Buffer.from(JSON.stringify(payload)).toString('base64') },
       } } } }) };
     }
     assert.equal(store.read(revision).status, 'SUBMITTING');
@@ -96,12 +96,12 @@ test('persists before QA submission and does not replay an ambiguous signed paym
   assert.equal(store.transition(second, 'CREATING'), true);
   const secondPrepared = fixture(second);
   secondPrepared.cart_hash = prepared.cart_hash;
-  secondPrepared.payment_mandate_contents.payment_response.details.request_id = second.paymentRequestId;
+  secondPrepared.payment_mandate_contents.payment_response.request_id = second.paymentRequestId;
   const rejected = await submitHspQaPayment({
     ...options, revision: second.revisionCommitment, prepared: secondPrepared,
     call: async (method) => {
       assert.equal(method, 'finalize_payment');
-      return { payment_mandate_json: '{"contents":{}}' };
+      return { payment_mandate_json: '{"payment_mandate":{}}' };
     },
   });
   assert.equal(rejected.status, 'FINALIZATION_UNRESOLVED');
@@ -196,13 +196,13 @@ test('three signed approvals can drive a QA fixture through order, wallet, submi
       case 'prepare_payment':
         prepared = fixture(order);
         prepared.cart_hash = 'c'.repeat(64);
-        prepared.payment_mandate_contents.payment_response.details.request_id = order.paymentRequestId;
+        prepared.payment_mandate_contents.payment_response.request_id = order.paymentRequestId;
         return prepared;
       case 'finalize_payment': {
         const signed = structuredClone(args.payment_payload);
         signed.payload.signature = args.signature;
-        return { payment_mandate_json: JSON.stringify({ contents: { payment_response: { details: {
-          request_id: order.paymentRequestId, payment_payload: Buffer.from(JSON.stringify(signed)).toString('base64'),
+        return { payment_mandate_json: JSON.stringify({ payment_mandate: { payment_mandate_contents: { payment_response: {
+          request_id: order.paymentRequestId, details: { payment_payload: Buffer.from(JSON.stringify(signed)).toString('base64') },
         } } } }) };
       }
       case 'submit_payment': return { status: 'payment-submitted' };

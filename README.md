@@ -1,4 +1,7 @@
-> **HSK Chain Horizon Hackathon · Seoul:** see [SUBMISSION.md](SUBMISSION.md) for what is new, what is verified, and what is still pending.
+> **HSK Chain Horizon Hackathon · Seoul**
+> When a shared bill changes, B can delegate consent for a decrease and C explicitly reviews an increase. The old request is retired. [Judge walkthrough and verified payment](SUBMISSION.md) · [66-second demo](video/bill-ion-demo.mp4) · [Signed QA runbook](docs/hsk-runbook.md)
+>
+> Run `npm ci`, then `npm start` and open [the local walletless demo](http://localhost:4500/demo/hsp.html). Run `node scripts/verify-public-demo-evidence.mjs` to reproduce the published 0.02 test USDC transfer on Sepolia and its linked evidence records on HSK mainnet and testnet.
 
 <div align="center">
 

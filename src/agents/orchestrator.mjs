@@ -14,6 +14,7 @@ import { OPEN } from './disputes.mjs';
 import { findBank } from '../../public/banks.js';
 import { ON_DISPUTE, sendWhenLabel } from '../../public/agent-rules.js';
 import { normalizeSettings, rulesIn } from './settings.mjs';
+import { invoiceScope, isCoveredInvoice } from './decrease-consent.mjs';
 import { roomMemory } from './memory.mjs';
 
 const STALE = 'The expense changed. Send the invoices again, then send the new amount';
@@ -81,12 +82,29 @@ export function createOrchestrator({ store, gemini = null, clock = () => new Dat
     const rows = ledger(room, expenses, room.policy);
     const ended = new Set((await store.list('disputes', { roomId })).filter((d) => !OPEN.includes(d.status)).map((d) => `${d.by}:${d.expenseId}`));
     await say(roomId, { from: actorUid, to: 'all', kind: 'invoices_sent', text: `Sent invoices to each person’s agent for ${expenses.length} ${expenses.length === 1 ? 'expense' : 'expenses'}`, meta: `Invoice batch #${room.version}. A new batch is sent whenever expenses change` });
+    const previous = all.filter((i) => i.version === room.version - 1);
+    const scopedRevision = previous.some((i) => i.decreaseGrant);
     const invoices = [];
     for (const m of room.members.filter((x) => !x.left)) { // 방에서 나간 사람(#55)은 낀 지출이 없을 때만 나갈 수 있어 0원이다
       const r = rows[m.uid];
       const base = { id: `${roomId}:v${room.version}:${m.uid}`, roomId, version: room.version, to: m.uid, owed: r.owed, paid: r.paid, net: r.net };
       const found = await firstEvidence(m.uid, room, expenses, ended);
-      const { decision, reasons } = evaluateInvoice({ invoice: base, settings: await settingsIn(m.uid, roomId), evidence: found?.evidence ?? [] });
+      let { decision, reasons } = evaluateInvoice({ invoice: base, settings: await settingsIn(m.uid, roomId), evidence: found?.evidence ?? [] });
+      let reviewReason = 'Rule: over the auto-accept limit';
+      const prior = previous.find((i) => i.to === m.uid);
+      if (decision !== 'dispute' && scopedRevision && prior && r.owed > prior.owed && r.net < 0) {
+        decision = 'ask';
+        reviewReason = 'Review requested';
+        reasons = [`Your share increased from ${won(prior.owed)} to ${won(r.owed)}. Review the revised split.`];
+      } else if (decision !== 'dispute' && prior?.decreaseGrant &&
+          isCoveredInvoice(prior.decreaseGrant, invoiceScope(room, expenses, m.uid))) {
+        decision = 'accept';
+        reasons = ['Your one-revision permission covers this lower share with no new lines or recipients.'];
+      } else if (decision === 'accept' && prior?.decreaseGrant && r.net < 0) {
+        decision = 'ask';
+        reviewReason = 'Review requested';
+        reasons = ['The revision falls outside your lower-share permission. Review the revised split.'];
+      }
       // 청구서는 방 사람 모두가 읽고 위치 요약을 지워도 남으므로 요약 글은 빼고, 붙었다는 사실만 hasLocationSummary로 둔다
       const hidden = new Set((found?.evidence ?? []).filter(e => e.locationId).map(e => e.summary));
       const shown = reasons.filter(r => !hidden.has(r));
@@ -103,7 +121,7 @@ export function createOrchestrator({ store, gemini = null, clock = () => new Dat
         await say(roomId, { from: m.uid, to: actorUid, kind: 'invoice_accepted', text: acceptedText(r.net), meta: `Rule: ${reasons.join(' · ')}` });
       } else if (decision === 'ask') {
         await say(roomId, {
-          from: m.uid, to: m.uid, kind: 'invoice_asked', text: `You have a ${won(-r.net)} invoice. ${reasons[0]}`, meta: 'Rule: over the auto-accept limit',
+          from: m.uid, to: m.uid, kind: 'invoice_asked', text: `You have a ${won(-r.net)} invoice. ${reasons[0]}`, meta: reviewReason,
           action: { type: 'answer_invoice', ref: invoice.id, for: m.uid },
         });
       } else {
@@ -117,22 +135,25 @@ export function createOrchestrator({ store, gemini = null, clock = () => new Dat
 
   // 한도를 넘어 주인에게 물은 청구서에 본인이 답한다. 이의는 여러 지출에 한 번에 낼 수 있다(disputes: [{ expenseId, claim }]).
   // 예전 화면이 보내는 expenseId·claim 하나도 그대로 받는다
-  async function answerInvoice(roomId, invoiceId, actorUid, { decision, expenseId, claim, disputes } = {}) {
+  async function answerInvoice(roomId, invoiceId, actorUid, { decision, expenseId, claim, disputes, allowDecrease = false } = {}) {
     const invoice = await store.get('invoices', invoiceId);
     if (!invoice || invoice.roomId !== roomId) throw new HttpError(404, 'Invoice not found');
     if (invoice.to !== actorUid) throw new HttpError(403, 'You can only answer your own invoice');
     if (invoice.status !== 'asked') throw new HttpError(409, 'This invoice was already answered or has changed');
     if (invoice.version !== (await store.get('rooms', roomId)).version) throw new HttpError(409, STALE);
     if (!['accept', 'dispute'].includes(decision)) throw new HttpError(400, 'Accept the invoice or raise a dispute');
+    const context = allowDecrease === true ? await load(roomId) : null;
+    const decreaseGrant = context ? invoiceScope(context.room, context.expenses, actorUid) : null;
+    if (decreaseGrant && decreaseGrant.version !== invoice.version) throw new HttpError(409, STALE);
     if (decision === 'dispute') {
       // 같은 지출은 처음 것만. 하나라도 이 방에 없는 지출이면 아무 이의도 만들지 않는다
       const seen = new Set();
       const list = (Array.isArray(disputes) ? disputes : [{ expenseId, claim }]).filter((d) => d && !seen.has(d.expenseId) && seen.add(d.expenseId));
       const { expenses } = await load(roomId);
       if (!list.length || list.some((d) => !expenses.some((e) => e.id === d.expenseId))) throw new HttpError(400, 'Choose an expense to dispute');
-      for (const d of list) await raiseDispute(roomId, { by: actorUid, expenseId: d.expenseId, claim: d.claim, evidence: [] });
+      for (const d of list) await raiseDispute(roomId, { by: actorUid, expenseId: d.expenseId, claim: d.claim, evidence: [], decreaseGrant });
     }
-    const saved = { ...invoice, status: decision === 'accept' ? 'accepted' : 'disputed', decidedBy: 'human' };
+    const saved = { ...invoice, status: decision === 'accept' ? 'accepted' : 'disputed', decidedBy: 'human', ...(decreaseGrant ? { decreaseGrant } : {}) };
     await store.put('invoices', saved);
     if (decision === 'accept') await say(roomId, { from: actorUid, to: 'all', kind: 'invoice_accepted', text: acceptedText(invoice.net), meta: 'Confirmed by a person' });
     await settleIfReady(roomId);
@@ -140,7 +161,7 @@ export function createOrchestrator({ store, gemini = null, clock = () => new Dat
   }
 
   // 같은 사람이 같은 지출에 이미 낸 이의가 열려 있으면 그것을 쓴다(다시 보내도 중복 없음)
-  async function raiseDispute(roomId, { by, expenseId, claim, evidence = [] }) {
+  async function raiseDispute(roomId, { by, expenseId, claim, evidence = [], decreaseGrant = null }) {
     const { expenses, room } = await load(roomId);
     const exp = expenses.find((e) => e.id === expenseId);
     if (!exp) throw new HttpError(400, 'Choose an expense to dispute');
@@ -149,7 +170,7 @@ export function createOrchestrator({ store, gemini = null, clock = () => new Dat
     const text = String(claim ?? '').trim() || `My share of ‘${exp.title}’ is not right.`;
     const existing = (await store.list('disputes', { roomId })).find((d) => d.by === by && d.expenseId === expenseId && OPEN.includes(d.status));
     if (existing) return existing;
-    const dispute = { id: `${roomId}:d-${randomUUID().slice(0, 8)}`, roomId, expenseId, by, claim: text.slice(0, 300), evidence, status: 'open', agreedBy: [] };
+    const dispute = { id: `${roomId}:d-${randomUUID().slice(0, 8)}`, roomId, expenseId, by, claim: text.slice(0, 300), evidence, status: 'open', agreedBy: [], ...(decreaseGrant ? { decreaseGrant } : {}) };
     await store.put('disputes', dispute);
     await say(roomId, {
       from: by, to: exp.payer, kind: 'dispute_raised', text: `Raised a dispute asking to split ‘${exp.title}’ again`,
@@ -187,6 +208,15 @@ export function createOrchestrator({ store, gemini = null, clock = () => new Dat
   };
 
   // 중재 비서가 양쪽 주장·근거·영수증 주문 시각으로 나누는 법을 제안한다
+  async function coversProposal(room, exp, dispute, alloc) {
+    if (!dispute.decreaseGrant || dispute.decreaseGrant.version !== room.version ||
+        Object.values(alloc).some((line) => line.evidenceConflict) ||
+        dispute.evidence.some((e) => e.locationId || e.source === 'timeline_export' || e.requiresHumanApproval)) return false;
+    const expenses = await store.list('expenses', { roomId: room.id });
+    const proposed = expenses.map((e) => e.id === exp.id ? { ...e, split: 'items', alloc } : e);
+    return isCoveredInvoice(dispute.decreaseGrant, invoiceScope({ ...room, version: room.version + 1 }, proposed, dispute.by));
+  }
+
   async function mediate(roomId, disputeId, actorUid) {
     const { dispute, room, exp, parties } = await disputeOf(roomId, disputeId);
     if (!parties.includes(actorUid)) throw new HttpError(403, 'Only the people in this dispute can send it to the mediator agent');
@@ -206,6 +236,9 @@ export function createOrchestrator({ store, gemini = null, clock = () => new Dat
       meta: `Mediated by: ${out.source === 'rules' ? 'preset rules' : out.source} · took ${((Date.now() - started) / 1000).toFixed(1)}s`,
     });
     // 이의를 낸 비서는 '근거가 있으면 이의'를 맡았으므로, 제안이 그 근거와 맞으면 스스로 동의한다
+    if (await coversProposal(room, exp, proposed, out.alloc)) {
+      return agree(roomId, disputeId, dispute.by, { decrease: true, rev: 0 });
+    }
     if ((await settingsIn(dispute.by, roomId)).rules.onDispute === 'evidence' && matchesEvidence(exp, dispute, out.alloc)) {
       return agree(roomId, disputeId, dispute.by, { auto: true });
     }
@@ -220,13 +253,13 @@ export function createOrchestrator({ store, gemini = null, clock = () => new Dat
   };
 
   // 양쪽(지출을 낸 사람과 이의를 낸 사람)이 모두 동의하면 지출을 중재안대로 바꾸고 청구서를 다시 보낸다
-  async function agree(roomId, disputeId, actorUid, { auto = false, rev } = {}) {
+  async function agree(roomId, disputeId, actorUid, { auto = false, decrease = false, rev } = {}) {
     const { dispute, room, exp, parties } = await disputeOf(roomId, disputeId);
     if (!parties.includes(actorUid)) throw new HttpError(403, 'Only the people in this dispute can agree');
     assertLive(dispute, rev);
     const saved = { ...dispute, agreedBy: [...new Set([...dispute.agreedBy, actorUid])] };
     await store.put('disputes', saved);
-    await say(roomId, { from: actorUid, to: 'all', kind: 'dispute_agreed', text: auto ? 'Agreed because the proposal matches the evidence' : dispute.proposal.revisedBy ? 'Agreed to the revised split' : 'Agreed to the mediation proposal', ...(auto ? { meta: 'Rule: agree when the proposal matches the evidence' } : {}) });
+    await say(roomId, { from: actorUid, to: 'all', kind: 'dispute_agreed', text: decrease ? 'Accepted this revision under the one-time lower-share permission' : auto ? 'Agreed because the proposal matches the evidence' : dispute.proposal.revisedBy ? 'Agreed to the revised split' : 'Agreed to the mediation proposal', ...(auto ? { meta: 'Rule: agree when the proposal matches the evidence' } : {}) });
     if (!parties.every((p) => saved.agreedBy.includes(p))) return saved;
     return resolve(roomId, saved, { room, exp, actorUid });
   }
@@ -281,6 +314,9 @@ export function createOrchestrator({ store, gemini = null, clock = () => new Dat
       ...(other ? { action: { type: 'agree_dispute', ref: dispute.id, for: other } } : {}),
     });
     // 지출을 낸 사람이 자기 지출에 이의를 낸 경우처럼 당사자가 한 사람뿐이면 고친 것으로 합의가 끝난다
+    if (other === dispute.by && await coversProposal(room, exp, saved, proposal.alloc)) {
+      return agree(roomId, disputeId, other, { decrease: true, rev: proposal.rev });
+    }
     return other ? saved : resolve(roomId, saved, { room, exp, actorUid });
   }
 

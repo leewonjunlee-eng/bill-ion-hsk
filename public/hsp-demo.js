@@ -1,17 +1,21 @@
-const endpoint = '/api/hsp-demo/rooms/shared-receipt';
+﻿const endpoint = '/api/hsp-demo/rooms/shared-receipt';
 const get = (id) => document.getElementById(id);
 const messages = {
-  STALE_SNAPSHOT: 'Blocked. No new order can be created for the draft.',
+  STALE_SNAPSHOT: 'Blocked. The old draft can no longer create an order.',
   APPROVALS_MISSING: 'Blocked. Someone has not approved the current split yet.',
-  DISPUTE_OPEN: 'Blocked. Apply the dispute first.',
+  DISPUTE_OPEN: 'Review B’s dispute before preparing an order.',
   SNAPSHOT_EXPIRED: 'This split has expired.',
-  MEDIATION_UNUSABLE: 'The proposal cannot be turned into a payment, so the draft is kept.',
+  MEDIATION_UNUSABLE: 'The agent’s proposal could not be applied. The draft is still current.',
   ROOM_NOT_FOUND: 'The local mock payment feature is turned off.',
 };
 let state;
 let busy = false;
 
-const record = (text) => get('log').append(node('li', text));
+function node(tag, text) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  return element;
+}
 
 async function request(path, actor, body) {
   const response = await fetch(endpoint + path, {
@@ -20,103 +24,140 @@ async function request(path, actor, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const value = await response.json();
-  if (body) record(`${actor.toUpperCase()} · POST ${path} → ${response.status} ${response.ok ? 'allowed' : 'blocked ' + value.error}`);
+  if (body) {
+    const row = document.createElement('li');
+    row.append(node('code', actor.toUpperCase() + ' · POST ' + path), node('strong', response.status + ' ' + (response.ok ? 'Accepted' : value.error)));
+    row.dataset.result = response.ok ? 'ok' : 'blocked';
+    get('log').prepend(row);
+    get('empty-log').hidden = true;
+  }
   if (!response.ok) throw new Error(value.error ?? 'REQUEST_FAILED');
   return value;
 }
 
-function node(tag, text) {
-  const element = document.createElement(tag);
-  element.textContent = text;
-  return element;
+function approvalRow(actor) {
+  const { current, previous, approvalSources, approvals, payment } = state;
+  const row = document.createElement('li');
+  const who = actor.toUpperCase();
+  const source = approvalSources?.[actor];
+  const approved = approvals.includes(actor);
+  const labels = { proposal: 'Accepted when A sent v2', decrease: 'Accepted by B’s decrease rule', manual: 'Approved this split' };
+  row.append(node('strong', who));
+  if (approved) {
+    row.append(node('span', labels[source] ?? 'Approved this split'));
+    row.className = 'accepted';
+  } else if (actor === 'a') {
+    row.append(node('span', 'Review the revised amounts'));
+    const button = node('button', 'Send A’s proposal');
+    button.id = 'propose';
+    button.type = 'button';
+    button.disabled = busy || !previous || Boolean(payment);
+    button.onclick = () => act(() => request('/snapshots/' + current.id + '/propose', actor, { snapshotHash: current.hash }), 'A proposed this exact split and approved it.');
+    row.append(button);
+  } else {
+    const delta = (current.shares[actor] - previous.shares[actor]) / 2;
+    row.append(node('span', delta > 0 ? 'Share increases by ' + delta : 'Manual review'));
+    const button = node('button', delta > 0 ? 'Approve ' + who + '’s increase' : 'Approve ' + who + '’s share');
+    button.id = 'approve-' + actor;
+    button.type = 'button';
+    button.disabled = busy || Boolean(payment);
+    button.onclick = () => act(() => request('/snapshots/' + current.id + '/approvals', actor, { snapshotHash: current.hash }), who + ' approved ' + current.id.toUpperCase() + '.');
+    row.append(button);
+  }
+  return row;
 }
 
 function render() {
-  const { current, previous, requiredApprovers, approvals, payment } = state;
+  const { current, previous, requiredApprovers, approvals, payment, decreaseConsent } = state;
   const before = previous ?? current;
-  get('version').textContent = current.id.toUpperCase();
+  const optedIn = decreaseConsent?.includes('b');
+  get('version').textContent = current.id.toUpperCase() + (previous ? ' · Revised' : ' · Draft');
   const { mediation } = current;
   get('mediation').hidden = !mediation;
   for (const key of ['claim', 'counter', 'summary']) get(key).textContent = mediation?.[key] ?? '';
-  get('source').textContent = !mediation ? '' : (mediation.source === 'rules'
-    ? 'Mediation: rule mode (no AI model call)' : `Mediation model: ${mediation.source}`) + ' · The agent only proposes. Payment needs approval from all three.';
+  get('source').textContent = !mediation ? '' : mediation.source === 'rules'
+    ? 'Rule-based mediation · No AI model call' : 'Mediation model · ' + mediation.source;
   get('lines').replaceChildren(...current.lines.map((line) => {
     const row = document.createElement('li');
-    row.append(node('strong', `${line.label} · ${line.time ?? ''}`), node('span', `${line.halfUnits / 2} units · ${line.members.join(', ').toUpperCase()}`));
-    if (line.reason) row.append(node('small', line.reason));
+    const info = document.createElement('div');
+    info.append(node('strong', line.label), node('small', line.time + ' · ' + line.members.join(', ').toUpperCase()));
+    row.append(info, node('span', line.halfUnits / 2 + ' units'));
     return row;
   }));
   get('shares').replaceChildren(...requiredApprovers.map((actor) => {
     const row = document.createElement('tr');
     const name = node('th', actor.toUpperCase());
     name.scope = 'row';
-    const latest = node('td', current.shares[actor] / 2);
-    if (current.shares[actor] !== before.shares[actor]) latest.className = 'changed';
-    row.append(name, node('td', before.shares[actor] / 2), latest);
+    const delta = (current.shares[actor] - before.shares[actor]) / 2;
+    const change = node('td', delta ? (delta > 0 ? '+' : '−') + Math.abs(delta) : '—');
+    change.className = delta > 0 ? 'increase' : delta < 0 ? 'decrease' : '';
+    row.append(name, node('td', before.shares[actor] / 2), node('td', current.shares[actor] / 2), change);
     return row;
   }));
-  get('approvals').replaceChildren(...requiredApprovers.map((actor) => {
-    const approved = approvals.includes(actor);
-    const button = node('button', `${actor.toUpperCase()} ${approved ? 'approved' : 'approve'}`);
-    button.type = 'button';
-    button.disabled = busy || approved || Boolean(payment);
-    button.addEventListener('click', () => act(
-      () => request(`/snapshots/${current.id}/approvals`, actor, { snapshotHash: current.hash }),
-      `${actor.toUpperCase()} approved ${current.id.toUpperCase()}.`,
-    ));
-    return button;
-  }));
-  get('amount').textContent = (Number(current.payment.atomicAmount) / 10 ** current.payment.decimals).toFixed(6) + ' MOCK';
-  get('revise').disabled = busy || Boolean(previous) || Boolean(payment);
-  get('pay').disabled = busy || Boolean(payment);
+  get('draft-actions').hidden = Boolean(previous);
+  get('consent').disabled = busy || optedIn || Boolean(previous);
+  get('consent').textContent = optedIn ? 'B’s decrease rule enabled' : 'Allow B’s decrease rule';
+  get('revise').disabled = busy || Boolean(previous);
+  const pending = requiredApprovers.filter((actor) => !approvals.includes(actor));
+  get('next').textContent = !previous
+    ? 'B can allow a lower share on this receipt if the payee and currency stay the same and no new items are added. Or skip the rule and approve manually.'
+    : payment ? 'B’s order is reserved for this split. C’s payment is still open.'
+    : pending.length ? 'Awaiting ' + pending.map((id) => id.toUpperCase()).join(' and ') + ' for ' + current.id.toUpperCase() + '.'
+    : 'Every member has accepted the current split. B can now prepare the order.';
+  get('approvals').replaceChildren(...(previous ? requiredApprovers.map(approvalRow) : []));
+  get('amount').textContent = (Number(current.payment.atomicAmount) / 10 ** current.payment.decimals) + ' MOCK';
+  get('amount').title = '1 receipt unit equals 0.01 MOCK';
+  get('pay').disabled = busy || !previous || Boolean(payment);
   get('stale').disabled = busy || !previous;
-  const order = get('order');
-  order.hidden = !payment;
-  order.textContent = payment
-    ? `${payment.orderId ? 'Mock order created · ' + payment.orderId : 'Reservation ' + payment.status} · No real transfer`
-    : '';
+  get('order').hidden = !payment;
+  get('order').textContent = payment ? (payment.orderId ?? payment.status) : '';
 }
 
 async function act(action, message) {
   if (busy || !state) return;
   busy = true;
+  const focusedId = document.activeElement?.id;
   render();
   try {
     const result = await action();
     get('status').textContent = typeof message === 'function' ? message(result) : message;
+    get('status').dataset.result = 'ok';
   } catch (error) {
-    get('status').textContent = messages[error.message] ?? `The request failed. (${error.message})`;
-  } finally {
-    try {
-      state = await request('', 'a');
-    } catch {
-      get('status').textContent = 'Could not reload the status. Please refresh the page.';
-      return;
+    get('status').textContent = messages[error.message] ?? 'The request failed. (' + error.message + ')';
+    get('status').dataset.result = 'blocked';
+  }
+  try {
+    state = await request('', 'a');
+  } catch {
+    get('status').textContent = 'Could not reload the receipt. Refresh to check the latest state.';
+    return;
+  }
+  busy = false;
+  render();
+  if (focusedId && document.activeElement === document.body) {
+    const restore = get(focusedId);
+    if (restore && !restore.disabled && restore.checkVisibility()) restore.focus();
+    else {
+      get('status').tabIndex = -1;
+      get('status').focus({ preventScroll: true });
     }
-    busy = false;
-    render();
   }
 }
 
 const references = (snapshot) => ({ snapshotId: snapshot.id, snapshotHash: snapshot.hash });
 const paymentFor = (snapshot) => ({ ...references(snapshot), edgeId: snapshot.payment.id });
-get('revise').addEventListener('click', () => act(
-  () => request('/revise', 'b', references(state.current)),
-  'B’s dispute was applied. Earlier approvals were cleared.',
-));
-get('pay').addEventListener('click', () => act(
-  () => request('/payments', 'b', paymentFor(state.current)),
-  (payment) => payment.status === 'ORDER_CREATED' ? 'Mock order created.' : 'The order result is unknown, so the existing reservation is kept.',
-));
-get('stale').addEventListener('click', () => act(
-  () => request('/payments', 'b', paymentFor(state.previous)),
-  'A request for the old split was accepted. Check the result.',
-));
-
+get('consent').onclick = () => act(
+  () => request('/snapshots/' + state.current.id + '/decrease-consent', 'b', { snapshotHash: state.current.hash }),
+  'B’s decrease rule enabled for this receipt.',
+);
+get('revise').onclick = () => act(() => request('/revise', 'b', references(state.current)), 'Review the revised split and each member’s approval.');
+get('pay').onclick = () => act(() => request('/payments', 'b', paymentFor(state.current)), (p) =>
+  p.status === 'ORDER_CREATED' ? 'Mock order created. No funds moved.' : 'Order outcome unknown. The reservation is kept.');
+get('stale').onclick = () => act(() => request('/payments', 'b', paymentFor(state.previous)), 'The old request was accepted. Inspect the response.');
 try {
   state = await request('', 'a');
   render();
-  get('status').textContent = state.payment ? 'Loaded the existing mock order.' : 'Choose an action to verify.';
+  get('status').textContent = state.payment ? 'Loaded the existing mock order.' : 'Ready to review the shared receipt.';
 } catch (error) {
-  get('status').textContent = messages[error.message] ?? 'Cannot reach the local mock settlement server.';
+  get('status').textContent = messages[error.message] ?? 'Cannot reach the mock settlement server.';
 }

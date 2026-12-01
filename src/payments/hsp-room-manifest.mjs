@@ -22,7 +22,7 @@ export function prepareQaManifestFromRoom({ roomStore, config, now = Date.now() 
     }
     const salt = state.qaManifestSalt ?? randomBytes(32).toString('hex');
     const manifest = {
-      roomId: snapshot.roomId, version: snapshot.version,
+      roomId: roomStore.qaRoomId ?? snapshot.roomId, version: snapshot.version,
       snapshotCommitment: '0x' + hash(['bill-ion/qa-room-snapshot/v1', salt, contents]),
       participants: participants.map((id) => config.wallets?.[id]),
       payer: config.wallets?.b, payee: config.wallets?.a,

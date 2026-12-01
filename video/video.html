@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <style>
-  /* Same system colors as public/style.css (dark). The frame is a pure function of time: call seek(seconds). */
-  :root { --card:#1c1c1e; --label:#fff; --label-2:rgba(235,235,245,.65); --sep:rgba(84,84,88,.7); --tint:#0a84ff; --green:#30d158; --orange:#ff9f0a; --danger:#ff453a; }
+  /* Same light colors as public/style.css. The frame is a pure function of time: call seek(seconds). */
+  :root { --card:#f2f4f6; --label:#191f28; --label-2:#4e5968; --sep:#e5e8eb; --tint:#1b6ef3; --green:#04794e; --orange:#b54d00; --danger:#d22030; }
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { width:1920px; height:1080px; overflow:hidden; background:#000; color:var(--label); font-family:"Segoe UI",system-ui,sans-serif; }
+  body { width:1920px; height:1080px; overflow:hidden; background:#fff; color:var(--label); font-family:"Pretendard","Segoe UI",system-ui,sans-serif; }
   .scene { position:absolute; inset:0; padding:90px 130px; opacity:0; display:flex; flex-direction:column; justify-content:center; }
   .brand { position:absolute; left:130px; bottom:40px; font-weight:700; font-size:26px; color:var(--label-2); }
   .tag { position:absolute; left:290px; bottom:34px; font-size:22px; color:var(--label-2); background:var(--card); padding:8px 20px; border-radius:99px; }
@@ -23,23 +23,23 @@
   .with-phone { padding-right:720px; }
   .with-phone .lead { max-width:1000px; }
   /* Phone: a 390x844 screen drawn at 1.1x inside a bezel. */
-  #phone { position:absolute; right:170px; top:50%; width:453px; height:952px; margin-top:-488px; border-radius:72px; background:#0b0b0d; box-shadow:0 0 0 3px #3a3a3c, 0 0 0 7px #151517, 0 40px 120px rgba(10,132,255,.22); opacity:0; }
-  #screen { position:absolute; left:12px; top:12px; width:390px; height:844px; transform:scale(1.1); transform-origin:0 0; border-radius:54px; overflow:hidden; background:#000; }
+  #phone { position:absolute; right:170px; top:50%; width:453px; height:952px; margin-top:-488px; border-radius:72px; background:#000; box-shadow:0 0 0 8px #000, 0 40px 100px rgba(2,32,71,.28); opacity:0; }
+  #screen { position:absolute; left:12px; top:12px; width:390px; height:844px; transform:scale(1.1); transform-origin:0 0; border-radius:54px; overflow:hidden; background:#f2f4f6; }
   #viewport { position:absolute; left:0; top:44px; width:390px; height:800px; overflow:hidden; }
   #page { position:absolute; left:0; top:0; width:390px; }
-  #status-bar { position:absolute; inset:0 0 auto 0; height:44px; background:#000; z-index:2; display:flex; align-items:center; justify-content:space-between; padding:2px 30px 0; font-size:15px; font-weight:700; }
-  #status-bar i { position:absolute; left:50%; top:9px; width:112px; height:31px; margin-left:-56px; border-radius:20px; background:#151517; }
-  #status-bar svg { width:62px; height:14px; fill:#fff; }
-  #home { position:absolute; left:128px; bottom:8px; width:134px; height:5px; border-radius:3px; background:#fff; opacity:.85; z-index:3; }
-  #tap { position:absolute; width:56px; height:56px; margin:-28px 0 0 -28px; border-radius:50%; background:rgba(255,255,255,.38); border:3px solid #fff; z-index:2; opacity:0; }
+  #status-bar { position:absolute; inset:0 0 auto 0; height:44px; background:#f2f4f6; z-index:2; display:flex; align-items:center; justify-content:space-between; padding:2px 30px 0; font-size:15px; font-weight:700; }
+  #status-bar i { position:absolute; left:50%; top:9px; width:112px; height:31px; margin-left:-56px; border-radius:20px; background:#000; }
+  #status-bar svg { width:62px; height:14px; fill:#191f28; }
+  #home { position:absolute; left:128px; bottom:8px; width:134px; height:5px; border-radius:3px; background:#191f28; opacity:.85; z-index:3; }
+  #tap { position:absolute; width:56px; height:56px; margin:-28px 0 0 -28px; border-radius:50%; background:rgba(27,110,243,.25); border:3px solid #1b6ef3; z-index:2; opacity:0; }
   .code { align-self:flex-start; margin-top:40px; font:700 40px Consolas,monospace; padding:16px 28px; border-radius:16px; }
-  .bad { color:var(--danger); background:rgba(255,69,58,.16); }
-  .good { color:var(--green); background:rgba(48,209,88,.16); }
+  .bad { color:var(--danger); background:#ffeeee; }
+  .good { color:var(--green); background:#e3f8ee; }
   .num { font-size:112px; font-weight:800; font-variant-numeric:tabular-nums; }
   .person { text-align:center; }
   .person em { font-style:normal; font-size:34px; color:var(--label-2); display:block; }
   .step { position:relative; }
-  .step i { font-style:normal; display:inline-grid; place-items:center; width:58px; height:58px; border-radius:50%; background:var(--tint); font-size:28px; font-weight:700; margin-bottom:24px; }
+  .step i { font-style:normal; display:inline-grid; place-items:center; width:58px; height:58px; border-radius:50%; background:var(--tint); color:#fff; font-size:28px; font-weight:700; margin-bottom:24px; }
   .step b { font-size:33px; }
   .step span { font-size:25px; }
   ul { list-style:none; margin-top:48px; }
@@ -49,87 +49,44 @@
 </head>
 <body>
 
+<section class="scene center" data-len="5">
+  <h1>Bill<span style="color:var(--tint)">:ION</span></h1>
+  <p class="lead">B left before the last order. Why does B still owe 3?</p>
+</section>
+<section class="scene with-phone" data-len="9" data-phone='[[0,"start","receipt"],[4,"opted","revise"]]' data-taps='[]'>
+  <div class="eyebrow">A shared receipt</div><h2>One receipt. Three people. One disputed item.</h2>
+  <p class="lead">A paid 9 units. The draft splits everything equally. B allows an agent to accept a smaller share of the same items.</p>
+</section>
+<section class="scene with-phone" data-len="10" data-phone='[[0,"revised","mediation"],[5,"revised","shares"]]' data-taps='[]'>
+  <div class="eyebrow">Agent mediation</div><h2>B left at 20:00. Snacks arrived at 20:40.</h2>
+  <p class="lead">The mediator revises who shares the snacks. The server calculates A 3.5, B 2 and C 3.5. This recording uses synthetic facts and rule-based mediation.</p>
+</section>
+<section class="scene with-phone" data-len="9" data-phone='[[0,"proposed","payment"],[5,"stale","status"]]' data-taps='[]'>
+  <div class="eyebrow">Old request for 3 units</div><h2>The draft stops here.</h2>
+  <p class="lead">A sends the revised proposal. B&rsquo;s agent accepts the decrease under B&rsquo;s rule. Trying the earlier split still fails.</p>
+  <div class="code bad">409 STALE_SNAPSHOT</div>
+</section>
+<section class="scene with-phone" data-len="9" data-phone='[[0,"missing","status"],[5,"accepted","payment"]]' data-taps='[]'>
+  <div class="eyebrow">C&rsquo;s share rises by 0.5</div><h2>Only C needs a follow-up.</h2>
+  <p class="lead">The payment stays blocked until C accepts the increase. Each approval belongs to the revised split.</p>
+</section>
+<section class="scene with-phone" data-len="7" data-phone='[[0,"created","status"],[4,"created","log"]]' data-taps='[]'>
+  <div class="eyebrow">Walletless demonstration</div><h2>One order for B&rsquo;s share.</h2>
+  <p class="lead">The demo reserves B &rarr; A for 2 units. C&rsquo;s balance stays open.</p>
+  <div class="code good">201 &middot; mock order</div>
+</section>
+<section class="scene" data-len="11">
+  <div class="eyebrow">Recorded HSP QA payment &middot; separate signed run</div>
+  <h2>0.02 test USDC moved on Sepolia.</h2>
+  <p class="lead">Three wallets signed matching terms. After an unclear submit reply, a separate query confirmed payment without sending it twice.</p>
+  <div class="row"><div class="card"><b>Sepolia &middot; block 12,237,824</b><span>AuthorizationUsed and Transfer in transaction 0x9aa8df91&hellip;8ef22f1</span></div>
+  <div class="card"><b>HSK testnet &middot; block 36,391,591</b><span>The registry links that transfer to the approved revision. Record 0x801db0aa&hellip;8948dc4</span></div>
+  <div class="card"><b>HSK mainnet &middot; block 30,876,897</b><span>The same evidence, recorded on chain 177. Record 0x62d046f0&hellip;6b74d7</span></div></div>
+</section>
 <section class="scene center" data-len="6">
-  <h1 data-in="0.2">Bill<span style="color:var(--tint)">:ION</span></h1>
-  <p class="lead" data-in="1.0" style="font-size:52px;color:#fff">A disputed receipt gets renegotiated.</p>
-  <p class="lead" data-in="2.2">Only the version everyone approved can be paid.</p>
-  <p class="lead" data-in="3.4" style="font-size:28px">HSK Chain Horizon Hackathon · Seoul — Agent Payments &amp; A2A Settlement</p>
+  <h2>Try the dispute. Check the receipts.</h2>
+  <p class="lead">The submission links the interactive demo, the transaction and a read-only verifier. The evidence registry is live on HSK mainnet.</p>
 </section>
-
-<section class="scene" data-len="10">
-  <div class="eyebrow" data-in="0.1">THE PROBLEM</div>
-  <h2 data-in="0.3">The receipt is real.<br>The argument is who owes which line.</h2>
-  <div class="row">
-    <div class="card" data-in="2.0"><b>1 · One shared bill</b><span>A pays upfront for A, B and C.</span></div>
-    <div class="card" data-in="3.6"><b>2 · A dispute</b><span>B left early and did not eat the later order.</span></div>
-    <div class="card" data-in="5.2"><b style="color:var(--orange)">3 · The risk</b><span>The old request, with the old amount, must not stay payable after the split changes.</span></div>
-  </div>
-</section>
-
-<section class="scene with-phone" data-len="9" data-phone='[[0,"start","top"],[2.4,"start","receipt"],[5.4,"start","revise"]]' data-taps='[[7.8,"start","Apply B&#39;s dispute"]]'>
-  <div class="eyebrow" data-in="0.1">VERSION 1 · DRAFT</div>
-  <h2 data-in="0.3">Everyone splits everything.</h2>
-  <p class="lead" data-in="1.4">9 units, three people: 3 each. The extra snacks were ordered at 20:40. B opens the app and disputes the split.</p>
-</section>
-
-<section class="scene with-phone" data-len="11" data-phone='[[0,"revised","mediation"],[8,"revised","receipt"]]' data-taps='[]'>
-  <div class="eyebrow" data-in="0.1">AGENT TO AGENT</div>
-  <h2 data-in="0.3">The agents state the facts. A mediator proposes.</h2>
-  <p class="lead" data-in="1.4">The mediator only proposes <b style="color:#fff">who shares each line</b>. The server computes every amount.</p>
-  <p class="lead" data-in="5.0" style="font-size:28px">This recording runs in rule mode: no AI model call. Claim and reply are synthetic inputs.</p>
-</section>
-
-<section class="scene with-phone" data-len="9" data-phone='[[0,"revised","receipt"],[2,"revised","shares"],[6.4,"revised","payment"]]' data-taps='[[8.2,"revised","Try ordering with the draft"]]'>
-  <div class="eyebrow" data-in="0.1">VERSION 2</div>
-  <h2 data-in="0.3">New split. Every earlier approval is cleared.</h2>
-  <p class="lead" data-in="1.4">A 3 → 3.5 · B 3 → 2 · C 3 → 3.5. The total stays 9. C now owes more, so C has to agree too.</p>
-</section>
-
-<section class="scene with-phone" data-len="8" data-phone='[[0,"stale","payment"]]' data-taps='[]'>
-  <div class="eyebrow" data-in="0.1">SAFEGUARD 1</div>
-  <h2 data-in="0.3">The old version cannot be ordered.</h2>
-  <p class="lead" data-in="1.4">A request against the draft is refused by the server. No order is created.</p>
-  <div class="code bad" data-in="2.2">409 STALE_SNAPSHOT</div>
-</section>
-
-<section class="scene with-phone" data-len="11" data-phone='[[0,"stale","payment"],[2,"a-ok","payment"],[3.6,"ab-ok","payment"],[6,"missing","payment"]]' data-taps='[[1.9,"stale","A approve"],[3.5,"a-ok","B approve"],[5.9,"ab-ok","Prepare order for current split"]]'>
-  <div class="eyebrow" data-in="0.1">SAFEGUARD 2</div>
-  <h2 data-in="0.3">Two approvals are not enough.</h2>
-  <p class="lead" data-in="1.4">A and B agree. C has not. Payment stays stopped.</p>
-  <div class="code bad" data-in="6.4">409 APPROVALS_MISSING</div>
-</section>
-
-<section class="scene with-phone" data-len="13" data-phone='[[0,"missing","payment"],[2.2,"abc-ok","payment"],[4.4,"created","payment"],[8.6,"created","log"]]' data-taps='[[2.1,"missing","C approve"],[4.3,"abc-ok","Prepare order for current split"]]'>
-  <div class="eyebrow" data-in="0.1">ALL THREE APPROVE V2</div>
-  <h2 data-in="0.3">Exactly one order: B → A.</h2>
-  <p class="lead" data-in="1.4">C → A stays unpaid. One finished payment is not shown as a finished room.</p>
-  <div class="code good" data-in="4.8">201 · mock order</div>
-</section>
-
-<section class="scene" data-len="14">
-  <div class="eyebrow" data-in="0.1">THE HSP QA PATH · IMPLEMENTED, TESTED WITH STUBBED GATEWAY REPLIES</div>
-  <h2 data-in="0.3">How a payment is guarded end to end</h2>
-  <div class="row">
-    <div class="card step" data-in="1.4"><i>1</i><b>Three signatures</b><br><span>All wallets sign the same revision, amount, parties, token, chain and expiry.</span></div>
-    <div class="card step" data-in="3.2"><i>2</i><b>One order per room</b><br><span>A stale or unpublished revision cannot reserve.</span></div>
-    <div class="card step" data-in="5.0"><i>3</i><b>Match, then sign</b><br><span>The EIP-712 / x402 request must equal the approved terms.</span></div>
-    <div class="card step" data-in="6.8"><i>4</i><b>No blind retry</b><br><span>A lost reply never triggers a second submission.</span></div>
-    <div class="card step" data-in="8.6"><i>5</i><b>Verify on chain</b><br><span>HSP status, both order IDs, Transfer and AuthorizationUsed logs.</span></div>
-  </div>
-  <p class="lead" data-in="10.6">These gates cover payment authority issued through Bill:ION. They do not claim the HSP Gateway enforces revisions.</p>
-</section>
-
-<section class="scene" data-len="10">
-  <div class="eyebrow" data-in="0.1">WHERE IT STANDS</div>
-  <h2 data-in="0.3">What is done, and what is not yet</h2>
-  <ul>
-    <li data-in="1.2"><span>Dispute, re-split, approvals and reservation (mock adapter)</span><strong style="color:var(--green)">Working</strong></li>
-    <li data-in="2.2"><span>QA order, signing check, submission and reconciliation</span><strong style="color:var(--green)">Tested with stubs</strong></li>
-    <li data-in="3.2"><span>Live HSP QA payment</span><strong style="color:var(--orange)">Not yet run</strong></li>
-    <li data-in="4.2"><span>HSK mainnet evidence registry</span><strong style="color:var(--orange)">Not yet deployed</strong></li>
-  </ul>
-</section>
-
 <div id="phone" aria-hidden="true"><div id="screen">
   <div id="status-bar"><span>9:41</span><i></i><svg viewBox="0 0 62 14"><path d="M0 10h3v4H0zM5 7h3v7H5zM10 4h3v10h-3zM15 1h3v13h-3z"/><path d="M31 3c-3 0-6 1-8 3l2 2c3-3 9-3 12 0l2-2c-2-2-5-3-8-3zm0 5c-1 0-3 1-4 2l4 4 4-4c-1-1-3-2-4-2z"/><rect x="42" y="2" width="17" height="10" rx="2"/><rect x="60" y="5" width="2" height="4"/></svg></div>
   <div id="viewport"><img id="page" src="shots/start.jpg" alt=""><div id="tap"></div></div>
@@ -151,7 +108,7 @@
   const pages = Object.fromEntries(Object.keys(window.SHOTS).map((name) => { const img = new Image(); img.src = `shots/${name}.jpg`; document.body.appendChild(img).style.display = 'none'; return [name, img]; }));
   const scrollFor = (name, target) => {
     const shot = window.SHOTS[name];
-    const y = target === 'top' ? 0 : target === 'revise' ? shot.buttons["Apply B's dispute"].y - VIEW * 0.7 : shot.top[target] - 14;
+    const y = target === 'top' ? 0 : target === 'revise' ? shot.buttons.revise.y - VIEW * 0.7 : shot.top[target] - 14;
     return Math.max(0, Math.min(y, shot.height - VIEW));
   };
   let shown = '';
@@ -197,6 +154,7 @@
         node.style.transform = `translateY(${(1 - p) * 36}px)`;
       }
     }
+    document.querySelector('.tag').style.opacity = phoneOpacity;
     document.getElementById('phone').style.opacity = phoneOpacity;
     document.getElementById('bar').style.width = `${(t / window.DURATION) * 100}%`;
   };

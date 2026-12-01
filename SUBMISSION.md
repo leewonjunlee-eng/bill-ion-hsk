@@ -1,30 +1,28 @@
 # Bill:ION — HSK Chain Horizon Hackathon · Seoul (Track 2: Agent Payments & A2A Settlement)
 
-**A disputed shared receipt gets renegotiated, and only the version everyone approved can be paid.**
+**When a shared bill changes, ask the person who owes more. Retire the old payment request.**
 
-## Problem
+A paid for the group. B left at 20:00, forty minutes before the extra snacks arrived. The receipt is genuine. What changed is who should pay for the last line. Bill:ION lets the group revise the split, lets B delegate consent for a smaller share, and gives C the decision about their increase.
 
-In a small group purchase, the receipt is usually genuine. The argument is about *who owes which line*. When the split changes after a dispute, an earlier payment request for the old amount must not remain payable.
+[Watch the 66-second captioned demo](video/bill-ion-demo.mp4) · [Public walletless demo](https://bill-ion-hsk.vercel.app/demo/hsp.html) · [Verify the published evidence](scripts/verify-public-demo-evidence.mjs)
 
-**Demo video:** [video/bill-ion-demo.mp4](video/bill-ion-demo.mp4) (silent, captioned, mock demo). Rebuild it with `npm start`, then `node video/capture.mjs && node video/render.mjs` (needs Chrome and ffmpeg).
+## Try the revised receipt
 
-## What the demo shows (about 90 seconds)
+For the walkthrough in this checkout, run `npm start` and open [the local demo](http://localhost:4500/demo/hsp.html). Start with B's decrease rule off to try manual review, or enable it on the draft to follow this example.
 
-A paid 9 units. B disputes the extra item they did not use.
+| Shared receipt, 9 units total | A, who prepaid | B | C |
+| --- | ---: | ---: | ---: |
+| Original draft | 3 | 3 | 3 |
+| Revised after B's dispute | 3.5 | 2 | 3.5 |
 
-| | A | B | C |
-| --- | --- | --- | --- |
-| v1 (draft) | 3 | 3 | 3 |
-| v2 (B excluded from the extra item) | 3.5 | 2 | 3.5 |
+1. Review B's dispute. The mediator proposes who shares each line, and the app computes the amounts. A reviews and sends the exact proposed revision, which records A's acceptance.
+2. B's prior opt-in permits the decrease within the same receipt, payee and currency, with no new line charged to B. The demo records B's consent against the new revision. C sees a 0.5 increase and must explicitly approve it.
+3. Try the previous request. It returns `409 STALE_SNAPSHOT`. Try the current request while C is deciding. It returns `409 APPROVALS_MISSING`.
+4. Approve as C and prepare B's order. The walletless demo reserves one B → A order. C → A stays unpaid.
 
-1. B's agent says B left at 20:00; the extra order came at 20:40. A's agent states the order and card-payment times. The original app's mediation agent (`src/agents/mediate.mjs`) proposes v2, and every earlier approval is cleared. The agent proposes only who shares each line; the server computes the amounts, and nothing is payable until all three approve.
-2. A payment request against v1 is refused: `409 STALE_SNAPSHOT`.
-3. A and B approve, C has not: `409 APPROVALS_MISSING`.
-4. C approves v2. B reserves exactly one B → A order (`201`). C → A stays unpaid.
+The example needs **one additional confirmation after A sends the proposal**. The real HSP QA path independently requires three fresh wallet signatures over the exported revision and a separate payer authorization. The verified payment below was made with that signed QA path. It demonstrates settlement of the same allocation. No walletless interaction can spend funds.
 
-The claim and the reply are fixed synthetic inputs. Without `GEMINI_API_KEY` (always the case on the walletless page) mediation runs in the original rule mode with **no AI model call**. With a key, the local server asks Gemini and falls back to the rules on failure; this live-model path is tested only with a fake model for the HSP demo.
-
-The walletless page `public/demo/hsp.html` runs the same server routes inside the browser and lists each server response. It is a **mock**: role buttons are not authentication, and no funds move.
+The claim and reply are synthetic. The walletless demo uses rule-based mediation. The local server can use Gemini when configured, falling back to rules on failure. Live-model behavior in this HSP demo was exercised with a test double. The separate base app provides the original room and mediation experience.
 
 ## How the payment boundary works (HSP QA path)
 
@@ -44,13 +42,14 @@ These gates cover payment authority issued *through Bill:ION*. They do not claim
 
 | Item | State |
 | --- | --- |
+| Hosted walkthrough | [Public walletless demo](https://bill-ion-hsk.vercel.app/demo/hsp.html), built from `main` |
 | Revision, approval and reservation flow (mock adapter) | Working, covered by tests |
-| QA order, signing check, submission, reconciliation | Tested against stubbed gateway replies and locally generated wallet signatures |
-| Live HSP QA payment | **Not yet run.** The QA host returned HTTP 403; access requires HSP Operations to allowlist the caller's IP |
-| HSK transfer verifier | Read a public HSK mainnet ERC-20 transfer made by another team ([transaction](https://hsk.blockscout.com/tx/0x825822188a921f57666f2fa2925592d2364701cd534bdbfdeb30e63381d5c1bf)); read-only |
-| Evidence registry | Tested on a local EVM; read-only creation simulation on HSK RPCs |
-| HSK mainnet registry address | **Not deployed** |
-| QA payment transaction | **None yet** |
+| QA order, signing check, submission, reconciliation | A signed QA run reached verified settlement. Regression tests also exercise rejected terms and ambiguous gateway replies. |
+| Live HSP QA payment | One 0.02 test USDC payment on Sepolia, `VERIFIED` on 2026-11-30 KST (HSP `payment-safe` plus matching chain logs, 14 confirmations). The submit step saved `SUBMISSION_UNRESOLVED` because the immediate reply was not recognised; the result was established by the separate verification query, without resubmitting |
+| Evidence registry | The registry binds a revision and evidence commitment to the source transaction on HSK mainnet and testnet. The public verifier checks the Sepolia receipt, both HSK record events and registry mappings. |
+| HSK testnet (133) registry rehearsal | Contract `0x843213faa21652fcd8f2eebfb57ba95d91c40b00`; deploy tx `0x8aa122c518e0f22d670afc657fea82ab2f5e986633bf84534d1492a2857a1d0e`; [record tx for the QA payment](https://testnet-explorer.hskchain.net/tx/0x801db0aa7f4cf454f16c66adae230286f11f0a8c9fc506903503935ed8948dc4), read back from the contract |
+| **HSK mainnet (177) registry** | Contract [`0x843213FAA21652fcd8F2eEBFb57ba95D91C40b00`](https://hsk.blockscout.com/address/0x843213FAA21652fcd8F2eEBFb57ba95D91C40b00); [deploy tx](https://hsk.blockscout.com/tx/0x182891a3874be4d480a60a8b1e3ed2a31b5dc22e7f0f2c36ddba97c958696c06); [record tx for the QA payment](https://hsk.blockscout.com/tx/0x62d046f0a6666a0c0f6d5a760e3f760bd183615e92961d0a51881b9c336b74d7), read back from the contract. The payment itself settled on Sepolia; HSK holds its evidence record. The address matches testnet because the same writer deployed first on both chains |
+| QA payment transaction | [`0x9aa8df91…8ef22f1`](https://sepolia.etherscan.io/tx/0x9aa8df915ac46f67dbd0d4120bae3e9d21ea754a2497722babf8963478ef22f1), HSP flow ID `8b41a3b8-f008-4ba0-8c34-fd8b85954a83` |
 
 ## Existing work and new work
 
@@ -69,14 +68,13 @@ The HSP demo room is separate from the original app's rooms. It reuses the origi
 
 ## Run it
 
-Node 22.9 or newer.
+Use Node 22.13 or newer with development dependencies installed.
 
-```bash
+```sh
 npm ci
 npm test
-npm start        # then open http://localhost:4500/demo/hsp.html
+node scripts/verify-public-demo-evidence.mjs
+npm start
 ```
 
-On 2026-11-27 the suite reported 637 passed, 16 skipped (emulator-dependent) and 0 failed.
-
-The QA and registry scripts use `ethers` and `solc`, so install development dependencies.
+The public evidence check uses read-only RPC calls and requires no wallet. For a separate signed QA run or an HSK mainnet registry deployment, follow the [PowerShell runbook](docs/hsk-runbook.md).

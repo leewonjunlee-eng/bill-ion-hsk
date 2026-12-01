@@ -3,58 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bill:ION · Group buy settlement</title>
+  <title>Bill:ION · Shared receipt settlement</title>
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./hsp-demo.css">
   <script type="module" src="./hsp-demo.js"></script>
 </head>
-<body>
+<body class="settlement">
   <main>
-    <header>
-      <div class="brand">Bill<span>:ION</span></div>
-      <span class="mode">Local mock payment</span>
-    </header>
-    <h1>Group buy settlement</h1>
-    <p class="context">A paid upfront. B left before the extra snacks arrived and disputes their share.</p>
-    <section id="mediation" class="mediation" aria-labelledby="mediation-label" hidden>
-      <h2 id="mediation-label">Agent conversation</h2>
-      <dl>
-        <div><dt>B's agent</dt><dd id="claim"></dd></div>
-        <div><dt>A's agent</dt><dd id="counter"></dd></div>
-        <div><dt>Mediator agent</dt><dd id="summary"></dd></div>
-      </dl>
-      <p id="source"></p>
-    </section>
+    <header><div class="brand">Bill<span>:ION</span></div><span class="mode">Local mock payment</span></header>
+    <h1>Who owes for the extra snacks?</h1>
+    <p class="context">A paid for the group. B left at 20:00. The extra order came at 20:40.</p>
+    <a class="review-link" href="#payment-label">Jump to the review</a>
     <div class="layout">
       <section aria-labelledby="receipt-label">
-        <div class="section-title"><h2 id="receipt-label">Receipt</h2><span id="version"></span></div>
+        <div class="section-title"><h2 id="receipt-label">After-party receipt</h2><span id="version"></span></div>
         <ul id="lines"></ul>
-        <h2>Share comparison</h2>
         <table>
-          <thead><tr><th scope="col">Member</th><th scope="col">Draft</th><th scope="col">Current</th></tr></thead>
+          <caption>Each person’s share in receipt units</caption>
+          <thead><tr><th scope="col">Member</th><th scope="col">Draft</th><th scope="col">Current</th><th scope="col">Change</th></tr></thead>
           <tbody id="shares"></tbody>
         </table>
-        <button type="button" id="revise" disabled>Apply B's dispute</button>
+        <details id="mediation" class="mediation" hidden>
+          <summary id="mediation-label">Agent conversation</summary>
+          <dl>
+            <div><dt>B’s agent</dt><dd id="claim"></dd></div>
+            <div><dt>A’s agent</dt><dd id="counter"></dd></div>
+            <div><dt>Mediator</dt><dd id="summary"></dd></div>
+          </dl>
+          <p id="source"></p>
+        </details>
       </section>
       <section aria-labelledby="payment-label">
-        <h2 id="payment-label">Approval and payment</h2>
-        <p>B can prepare a payment only after all three approve the current split.</p>
-        <div id="approvals" class="approvals"></div>
-        <dl>
-          <div><dt>B → A</dt><dd id="amount">—</dd></div>
-          <div><dt>C → A</dt><dd>Unpaid</dd></div>
+        <h2 id="payment-label" tabindex="-1">Review the split</h2>
+        <p id="next"></p>
+        <div id="draft-actions">
+          <button type="button" id="consent" disabled>Allow B’s decrease rule</button>
+          <button type="button" id="revise" disabled>Review B’s dispute</button>
+        </div>
+        <ul id="approvals" aria-label="Approval by member"></ul>
+        <dl class="payment-info">
+          <div><dt>B owes A <small>1 unit = 0.01 MOCK</small></dt><dd id="amount">—</dd></div>
+          <div><dt>C owes A</dt><dd>Unpaid</dd></div>
         </dl>
         <div class="actions">
-          <button type="button" id="pay" disabled>Prepare order for current split</button>
-          <button type="button" id="stale" class="secondary" disabled>Try ordering with the draft</button>
+          <button type="button" id="pay" disabled>Prepare B’s order</button>
+          <button type="button" id="stale" class="secondary" disabled>Try the old request</button>
         </div>
-        <p id="status" role="status" aria-live="polite">Loading settlement status…</p>
+        <p id="status" role="status">Loading settlement status…</p>
         <output id="order" hidden></output>
       </section>
     </div>
     <section class="attempts" aria-labelledby="log-label">
-      <h2 id="log-label">Server response log</h2>
-      <ol id="log" aria-live="polite"></ol>
+      <h2 id="log-label">Request history</h2>
+      <p id="empty-log">Your first action will appear here with its server response.</p>
+      <ol id="log"></ol>
+    </section>
+    <section class="attempts" aria-labelledby="evidence-label">
+      <h2 id="evidence-label">Check the signed payment</h2>
+      <p>In a separate HSP QA run, three wallets signed the revised split and B paid A 0.02 test USDC on Sepolia.</p>
+      <a href="https://sepolia.etherscan.io/tx/0x9aa8df915ac46f67dbd0d4120bae3e9d21ea754a2497722babf8963478ef22f1" target="_blank" rel="noopener noreferrer">View the Sepolia transfer (new tab)</a>
+      <a href="https://hsk.blockscout.com/tx/0x62d046f0a6666a0c0f6d5a760e3f760bd183615e92961d0a51881b9c336b74d7" target="_blank" rel="noopener noreferrer">View the HSK mainnet registry record (new tab)</a>
+      <a href="https://testnet-explorer.hskchain.net/tx/0x801db0aa7f4cf454f16c66adae230286f11f0a8c9fc506903503935ed8948dc4" target="_blank" rel="noopener noreferrer">View the HSK testnet registry record (new tab)</a>
     </section>
     <p><a href="./hsp-wallet-approval.html">Open QA wallet approval</a></p>
   </main>

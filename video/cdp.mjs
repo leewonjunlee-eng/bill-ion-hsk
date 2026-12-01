@@ -38,7 +38,7 @@ export async function openChrome({ width, height, scale = 1 }) {
     return out.result.value;
   };
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false });
-  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
   return {
     send,
     evaluate,

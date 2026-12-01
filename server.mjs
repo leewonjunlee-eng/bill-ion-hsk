@@ -37,7 +37,7 @@ const baseStore = process.env.STORE === 'firestore' ? cachedStore(await createFi
 const localHspDemo = process.env.BILLION_HSP_DEMO === '1' && process.env.DEV_SEED === '1' &&
   process.env.NODE_ENV !== 'production' && !process.env.FIREBASE_PROJECT_ID && process.env.STORE !== 'firestore';
 const hspDemoStore = localHspDemo
-  ? (await import('./src/payments/hsp-demo-store.mjs')).openHspDemoStore(path.join(root, '.hsp-demo.sqlite'))
+  ? (await import('./src/payments/hsp-demo-store.mjs')).openHspDemoStore(path.join(root, '.hsp-demo.sqlite'), process.env.BILLION_HSP_RUN)
   : undefined;
 const hspQaApproval = localHspDemo
   ? (await import('./src/payments/hsp-qa-browser-approval.mjs')).openQaApprovalDescription(path.join(root, '.hsp-qa-orders.sqlite'))

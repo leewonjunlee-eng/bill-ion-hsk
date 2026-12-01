@@ -38,3 +38,66 @@ output:not([hidden]) { display: block; }
 @media (max-width: 740px) {
   .layout { grid-template-columns: 1fr; padding: 0; }
 }
+
+/* Receipt workspace. Wallet utilities retain the shared application theme above. */
+.settlement {
+  --paper: #ffffff; --ink: #191f28; --quiet: #5f6b7a; --edge: #e5e8eb;
+  --wash: #e8f3ff; --action: #1b6ef3; --action-text: #fff; --amber: #b54d00;
+  --canvas: #f2f4f6;
+  background: var(--canvas); color: var(--ink);
+}
+.settlement main { max-width: 1024px; padding-top: 18px; }
+.settlement header { padding-bottom: 4px; }
+.settlement .brand { font-size: 1.35rem; letter-spacing: -.06em; }
+.settlement .brand span { color: var(--action); }
+.settlement .mode, .settlement #version { background: var(--wash); color: var(--action); font-weight: 650; }
+.settlement h1 { max-width: 20ch; font-weight: 800; font-size: clamp(2rem, 4.6vw, 3rem); line-height: 1.3; letter-spacing: -.03em; margin: 28px 0 8px; }
+.settlement .context { color: var(--quiet); margin: 0 0 24px; font-size: 1.06rem; }
+.settlement .layout { display: grid; grid-template-columns: 1fr 1fr; align-items: start; margin: 0; }
+.settlement section { background: var(--paper); padding: clamp(20px, 2.6vw, 30px); border-radius: 24px; min-width: 0; }
+.settlement h2 { letter-spacing: -.035em; font-size: 1.4rem; }
+.settlement #lines { border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); margin: 16px 0 20px; }
+.settlement #lines li { flex-wrap: nowrap; align-items: center; }
+.settlement #lines li:last-child { border: 0; }
+.settlement #lines small { display: block; color: var(--quiet); }
+.settlement li span, .settlement th, .settlement section p, .settlement output { color: var(--quiet); }
+.settlement caption { text-align: left; font-weight: 650; padding: 0 0 8px; }
+.settlement table { margin-bottom: 8px; }
+.settlement .increase { color: var(--amber); font-weight: 700; }
+.settlement .decrease, .settlement .accepted span { color: var(--action); font-weight: 650; }
+.settlement button { background: var(--action); color: var(--action-text); min-height: 52px; padding: 10px 18px; border-radius: 16px; font-weight: 700; line-height: 1.25; }
+.settlement button.secondary, .settlement #revise { color: var(--action); background: var(--wash); }
+.settlement button:disabled { opacity: .57; }
+.settlement #draft-actions:not([hidden]), .settlement .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.settlement #next { margin: 4px 0 14px; }
+.settlement #approvals { margin: 0; }
+.settlement #approvals button { min-height: 44px; border-radius: 12px; }
+.settlement #approvals li { align-items: center; display: grid; grid-template-columns: 1.2em minmax(0, 1fr) auto; }
+.settlement #approvals li span { font-size: .89rem; }
+.settlement .payment-info { margin: 16px 0; }
+.settlement .payment-info div { padding: 8px 0; }
+.settlement .payment-info dd, .settlement #lines span { font-variant-numeric: tabular-nums; }
+.settlement summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-weight: 650; }
+.settlement .mediation { margin-top: 8px; }
+.settlement .mediation dt { flex-basis: 6em; }
+.settlement #status { color: var(--ink); background: var(--wash); }
+.settlement #status[data-result="blocked"] { border-inline-start: 4px solid var(--amber); }
+.settlement #log { padding: 0; }
+.settlement #log li { align-items: baseline; flex-wrap: wrap; }
+.settlement #log strong { color: var(--action); }
+.settlement #log li[data-result="blocked"] strong { color: var(--amber); }
+.settlement :focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+.settlement main > p:last-child { font-size: .85rem; color: var(--quiet); }
+@media (max-width: 740px) {
+  .settlement .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .settlement header { flex-wrap: wrap; }
+  .settlement h1 { margin-top: 20px; }
+}
+
+.settlement .review-link { display: none; }
+.settlement .payment-info small { display: block; color: var(--quiet); font-size: .8rem; }
+@media (max-width: 740px) {
+  .settlement .review-link { display: inline-flex; min-height: 44px; align-items: center; color: var(--action); }
+  .settlement .context { margin-bottom: 0; }
+}
+.settlement section[aria-labelledby="evidence-label"] a { display: block; width: fit-content; padding: 10px 0; color: var(--action); }

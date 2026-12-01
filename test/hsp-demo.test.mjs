@@ -187,3 +187,75 @@ test('QA manifest is derived from the revised stored room and still requires wal
   assert.equal((await request(descriptionPath, 'a', manifest)).data.message, message);
   assert.equal((await request(descriptionPath, 'a', { ...manifest, atomicAmount: '30000' })).status, 400);
 });
+
+test('only the higher share needs separate confirmation after B opts in and A proposes the exact revision', async (t) => {
+  const request = await start(t);
+  const v1 = (await request(room, 'b')).data.current;
+  for (const uid of ['b', 'c']) {
+    assert.equal((await request(`${room}/snapshots/v1/decrease-consent`, uid, { snapshotHash: v1.hash })).status, 200);
+  }
+  const v2 = await revise(request, v1);
+  assert.deepEqual((await request(room, 'b')).data.approvalSources, { b: 'decrease' });
+  const propose = (uid, hash) => request(`${room}/snapshots/v2/propose`, uid, { snapshotHash: hash });
+  assert.equal((await propose('b', v2.hash)).status, 403);
+  assert.equal((await propose('a', v1.hash)).status, 409);
+  assert.deepEqual((await propose('a', v2.hash)).data.approvals, ['b', 'a']);
+  assert.equal((await pay(request, v2)).data.error, 'APPROVALS_MISSING');
+  assert.equal((await pay(request, v1)).data.error, 'STALE_SNAPSHOT');
+  await approve(request, v2, 'c');
+  assert.deepEqual((await request(room, 'a')).data.approvalSources, { a: 'proposal', b: 'decrease', c: 'manual' });
+  assert.equal((await pay(request, v2)).status, 201);
+});
+
+test('a lower total alone cannot cover changed payment terms, receipt contents or an added personal line', async (t) => {
+  const { coversDecrease } = await import('../src/payments/hsp-demo.mjs');
+  const request = await start(t);
+  const v1 = (await request(room, 'b')).data.current;
+  const v2 = await revise(request, v1);
+  assert.deepEqual((await request(room, 'b')).data.approvals, []);
+  assert.ok(coversDecrease(v1, v2, 'b'));
+  for (const mutate of [
+    (s) => { s.roomId = 'other'; },
+    (s) => { s.payment.payee = 'c'; },
+    (s) => { s.payment.token = 'OTHER'; },
+    (s) => { s.payment.network = 'other'; },
+    (s) => { s.payment.atomicPerHalfUnit = '10000'; },
+    (s) => { s.lines[0].id = 'new'; },
+    (s) => { s.lines[0].halfUnits++; },
+    (s) => { s.shares.b = v1.shares.b; },
+  ]) {
+    const changed = structuredClone(v2);
+    mutate(changed);
+    assert.equal(coversDecrease(v1, changed, 'b'), false);
+  }
+  const withoutFirstItem = structuredClone(v1);
+  withoutFirstItem.lines[0].members = ['a', 'c'];
+  assert.equal(coversDecrease(withoutFirstItem, v2, 'b'), false);
+});
+
+test('a scoped grant survives restart and cannot be broadened or replayed against the next revision', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'bellion-grant-'));
+  const filename = join(directory, 'state.sqlite');
+  const firstStore = openHspDemoStore(filename);
+  const secondStore = openHspDemoStore(filename);
+  t.after(async () => {
+    firstStore.close();
+    secondStore.close();
+    await rm(filename, { force: true });
+    await rmdir(directory);
+  });
+  const first = await start(t, { hspDemoStore: firstStore });
+  const second = await start(t, { hspDemoStore: secondStore });
+  const v1 = (await first(room, 'b')).data.current;
+  const path = `${room}/snapshots/v1/decrease-consent`;
+  assert.equal((await first(path, 'b', { snapshotHash: v1.hash, uid: 'c' })).status, 400);
+  assert.equal((await first(path, 'b', { snapshotHash: 'wrong' })).data.error, 'HASH_MISMATCH');
+  for (let attempt = 0; attempt < 2; attempt++) {
+    assert.deepEqual((await first(path, 'b', { snapshotHash: v1.hash })).data.decreaseConsent, ['b']);
+  }
+  const v2 = await revise(second, v1);
+  assert.deepEqual((await first(room, 'b')).data.approvals, ['b']);
+  assert.equal((await first(path, 'b', { snapshotHash: v1.hash })).data.error, 'STALE_SNAPSHOT');
+  assert.equal((await first(`${room}/snapshots/v2/decrease-consent`, 'c', { snapshotHash: v2.hash })).data.error, 'REVISION_LOCKED');
+  assert.equal((await pay(second, v2)).data.error, 'APPROVALS_MISSING');
+});
