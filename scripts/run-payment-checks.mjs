@@ -33,8 +33,9 @@ await req(`${room}/snapshots/v1/decrease-consent`, 'b', { snapshotHash: v1.hash 
 const v2 = (await req(`${room}/revise`, 'b', { snapshotId: v1.id, snapshotHash: v1.hash })).data.current;
 await req(`${room}/snapshots/v2/propose`, 'a', { snapshotHash: v2.hash });
 const state = (await req(room, 'b')).data;
-record('consent', 'B pays less: covered by policy', 'decrease', state.approvalSources.b);
-record('consent', 'C pays more: not approved automatically', false, state.approvals.includes('c'));
+const consent = (automatic) => (automatic ? 'Approved by B’s policy' : 'Needs direct approval');
+record('consent', 'B pays less', consent(true), consent(state.approvalSources.b === 'decrease'));
+record('consent', 'C pays more', consent(false), consent(state.approvals.includes('c')));
 record('blocked', 'Pay with the old version', '409 STALE_SNAPSHOT', code(await pay(v1)));
 record('blocked', 'Pay before C approves', '409 APPROVALS_MISSING', code(await pay(v2)));
 record('blocked', 'Changed split contents', '409 HASH_MISMATCH', code(await pay({ ...v2, hash: v1.hash })));
@@ -53,8 +54,8 @@ server.close(); server.closeAllConnections();
 
 // 2. Policy scope
 const change = (fn) => { const s = structuredClone(v2); fn(s); return coversDecrease(v1, s, 'b'); };
-record('consent', 'New item added: policy does not apply', false, change((s) => s.lines.push({ ...s.lines[0], id: 'new' })));
-record('consent', 'Payee changed: policy does not apply', false, change((s) => { s.payment.payee = 'c'; }));
+record('consent', 'New item added to the bill', consent(false), consent(change((s) => s.lines.push({ ...s.lines[0], id: 'new' }))));
+record('consent', 'Payee changed', consent(false), consent(change((s) => { s.payment.payee = 'c'; })));
 
 // 3. Signing request, missing signature, lost replies (throwaway wallets, stub gateway)
 const now = Date.now() - (Date.now() % 1000), [A, B, C] = [0, 1, 2].map(() => Wallet.createRandom());

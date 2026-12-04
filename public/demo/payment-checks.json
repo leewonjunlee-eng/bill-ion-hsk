@@ -1,19 +1,19 @@
 {
-  "ranAt": "2026-12-04T04:58:34.151Z",
+  "ranAt": "2026-12-04T05:04:23.390Z",
   "note": "Local run of the real code. Wallets are throwaway, the HSP gateway is a stub, no funds moved.",
   "results": [
     {
       "group": "consent",
-      "name": "B pays less: covered by policy",
-      "expected": "decrease",
-      "actual": "decrease",
+      "name": "B pays less",
+      "expected": "Approved by B’s policy",
+      "actual": "Approved by B’s policy",
       "pass": true
     },
     {
       "group": "consent",
-      "name": "C pays more: not approved automatically",
-      "expected": "false",
-      "actual": "false",
+      "name": "C pays more",
+      "expected": "Needs direct approval",
+      "actual": "Needs direct approval",
       "pass": true
     },
     {
@@ -103,16 +103,16 @@
     },
     {
       "group": "consent",
-      "name": "New item added: policy does not apply",
-      "expected": "false",
-      "actual": "false",
+      "name": "New item added to the bill",
+      "expected": "Needs direct approval",
+      "actual": "Needs direct approval",
       "pass": true
     },
     {
       "group": "consent",
-      "name": "Payee changed: policy does not apply",
-      "expected": "false",
-      "actual": "false",
+      "name": "Payee changed",
+      "expected": "Needs direct approval",
+      "actual": "Needs direct approval",
       "pass": true
     },
     {
