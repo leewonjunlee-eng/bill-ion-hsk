@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 const R = new URL('../', import.meta.url), src = (p) => import(new URL(`src/${p}`, R));
 const { Wallet } = createRequire(new URL('package.json', R))('ethers');
 const { createApp } = await src('app.mjs'), { MemoryStore } = await src('store/memory.mjs');
-const { coversDecrease } = await src('payments/hsp-demo.mjs');
+const { coversDecrease, snapshotHash } = await src('payments/hsp-demo.mjs');
 const { validateHspSigningRequest } = await src('payments/hsp-signing-policy.mjs');
 const { describeHspQaApproval, verifyHspQaApproval } = await src('payments/hsp-qa-approval.mjs');
 const { createHspQaOrder, openHspQaOrders } = await src('payments/hsp-qa-order.mjs');
@@ -47,6 +47,9 @@ record('blocked', 'B sends the new split in A’s place', '403 PROPOSER_REQUIRED
 record('blocked', 'Split changed again after it was sent', '409 REVISION_LOCKED', code(await req(`${room}/revise`, 'b', { snapshotId: v2.id, snapshotHash: v2.hash })));
 record('blocked', 'Outsider tries to pay', '404 ROOM_NOT_FOUND', code(await pay(v2, 'outsider')));
 record('control', 'Orders created by blocked attempts', 0, orders);
+const { hash: _, ...edited } = structuredClone(v2);
+edited.mediation.evidence[1].detail = 'B left at 21:00';
+record('consent', 'Evidence changed after it was shown', '409 HASH_MISMATCH', code(await req(`${room}/snapshots/v2/approvals`, 'c', { snapshotHash: snapshotHash(edited) })));
 await req(`${room}/snapshots/v2/approvals`, 'c', { snapshotHash: v2.hash });
 const many = await Promise.all(Array.from({ length: 20 }, () => pay(v2)));
 record('recovery', '20 identical payment requests at once', '20 answered, 1 order created', `${many.filter((r) => r.status < 300).length} answered, ${orders} order created`, orders);
@@ -56,6 +59,11 @@ server.close(); server.closeAllConnections();
 const change = (fn) => { const s = structuredClone(v2); fn(s); return coversDecrease(v1, s, 'b'); };
 record('consent', 'New item added to the bill', consent(false), consent(change((s) => s.lines.push({ ...s.lines[0], id: 'new' }))));
 record('consent', 'Payee changed', consent(false), consent(change((s) => { s.payment.payee = 'c'; })));
+record('consent', 'Change sent without evidence', consent(false), consent(change((s) => { s.mediation.evidence = []; })));
+record('consent', 'Currency changed', consent(false), consent(change((s) => { s.payment.token = 'OTHER'; })));
+record('consent', 'Item price changed', consent(false), consent(change((s) => { s.lines[0].halfUnits += 2; })));
+record('consent', 'Deadline extended', consent(false), consent(change((s) => { s.expiresAt = '2099-01-01T00:00:00.000Z'; })));
+record('consent', 'Rule used on another receipt', consent(false), consent(change((s) => { s.roomId = 'other'; })));
 
 // 3. Signing request, missing signature, lost replies (throwaway wallets, stub gateway)
 const now = Date.now() - (Date.now() % 1000), [A, B, C] = [0, 1, 2].map(() => Wallet.createRandom());

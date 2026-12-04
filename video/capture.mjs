@@ -17,7 +17,7 @@ async function snap(name) {
     const find = (s) => { const el = document.querySelector(s); return el && !el.hidden ? box(el).top : null; };
     return { height: document.documentElement.scrollHeight, buttons, top: {
       mediation: find('#mediation'), receipt: find('section[aria-labelledby="receipt-label"]'), shares: find('#shares'),
-      payment: find('section[aria-labelledby="payment-label"]'), status: find('#status'), log: find('.attempts') } };
+      payment: find('section[aria-labelledby="payment-label"]'), approvals: find('#approvals'), status: find('#status'), log: find('.attempts') } };
   })()`);
   const image = await page.shot({ clip: { x: 0, y: 0, width: WIDTH, height: meta.height, scale: 1 }, captureBeyondViewport: true });
   fs.writeFileSync(path.join(out, `${name}.jpg`), image);

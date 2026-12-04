@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-04T05:04:23.390Z",
+  "ranAt": "2026-12-04T06:06:40.439Z",
   "note": "Local run of the real code. Wallets are throwaway, the HSP gateway is a stub, no funds moved.",
   "results": [
     {
@@ -94,6 +94,13 @@
       "pass": true
     },
     {
+      "group": "consent",
+      "name": "Evidence changed after it was shown",
+      "expected": "409 HASH_MISMATCH",
+      "actual": "409 HASH_MISMATCH",
+      "pass": true
+    },
+    {
       "group": "recovery",
       "name": "20 identical payment requests at once",
       "expected": "20 answered, 1 order created",
@@ -111,6 +118,41 @@
     {
       "group": "consent",
       "name": "Payee changed",
+      "expected": "Needs direct approval",
+      "actual": "Needs direct approval",
+      "pass": true
+    },
+    {
+      "group": "consent",
+      "name": "Change sent without evidence",
+      "expected": "Needs direct approval",
+      "actual": "Needs direct approval",
+      "pass": true
+    },
+    {
+      "group": "consent",
+      "name": "Currency changed",
+      "expected": "Needs direct approval",
+      "actual": "Needs direct approval",
+      "pass": true
+    },
+    {
+      "group": "consent",
+      "name": "Item price changed",
+      "expected": "Needs direct approval",
+      "actual": "Needs direct approval",
+      "pass": true
+    },
+    {
+      "group": "consent",
+      "name": "Deadline extended",
+      "expected": "Needs direct approval",
+      "actual": "Needs direct approval",
+      "pass": true
+    },
+    {
+      "group": "consent",
+      "name": "Rule used on another receipt",
       "expected": "Needs direct approval",
       "actual": "Needs direct approval",
       "pass": true

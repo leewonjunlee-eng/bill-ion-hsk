@@ -51,24 +51,24 @@
 
 <section class="scene center" data-len="5">
   <h1>Bill<span style="color:var(--tint)">:ION</span></h1>
-  <p class="lead">B left before the last order. Why does B still owe $30?</p>
+  <p class="lead">Deals change. Agents bring the evidence. People sign the evidence.</p>
 </section>
 <section class="scene with-phone" data-len="9" data-phone='[[0,"start","receipt"],[4,"opted","revise"]]' data-taps='[]'>
   <div class="eyebrow">A shared receipt</div><h2>One receipt. Three people. One disputed item.</h2>
   <p class="lead">A paid $90. The draft splits everything equally. B allows an agent to accept a smaller share of the same items.</p>
 </section>
 <section class="scene with-phone" data-len="10" data-phone='[[0,"revised","mediation"],[5,"revised","shares"]]' data-taps='[]'>
-  <div class="eyebrow">Agent mediation</div><h2>B left at 20:00. Snacks arrived at 20:40.</h2>
+  <div class="eyebrow">Agents bring the evidence</div><h2>B left at 20:00. Snacks arrived at 20:40.</h2>
   <p class="lead">The mediator checks the order time, B&rsquo;s map timeline and B&rsquo;s food setting. The server calculates A $35, B $20 and C $35. Sample data, rule-based mediation.</p>
 </section>
 <section class="scene with-phone" data-len="9" data-phone='[[0,"proposed","payment"],[5,"stale","status"]]' data-taps='[]'>
-  <div class="eyebrow">Old request for $30</div><h2>The draft stops here.</h2>
-  <p class="lead">A sends the revised proposal. B&rsquo;s agent accepts the decrease under B&rsquo;s rule. Trying the earlier split still fails.</p>
+  <div class="eyebrow">The deal changed</div><h2>The old $30 request is dead.</h2>
+  <p class="lead">A sends the revised proposal. B&rsquo;s rule checks that the change came with evidence and accepts the lower share. Paying the old request fails.</p>
   <div class="code bad">409 STALE_SNAPSHOT</div>
 </section>
-<section class="scene with-phone" data-len="9" data-phone='[[0,"missing","status"],[5,"accepted","payment"]]' data-taps='[]'>
-  <div class="eyebrow">C&rsquo;s share rises by $5</div><h2>Only C needs a follow-up.</h2>
-  <p class="lead">The payment stays blocked until C accepts the increase. Each approval belongs to the revised split.</p>
+<section class="scene with-phone" data-len="9" data-phone='[[0,"missing","status"],[3,"missing","approvals"],[7,"accepted","approvals"]]' data-taps='[]'>
+  <div class="eyebrow">C&rsquo;s share rises by $5</div><h2>C sees why before approving.</h2>
+  <p class="lead">The payment stays blocked until C approves the evidence and the extra $5. If the evidence changes, that approval no longer works.</p>
 </section>
 <section class="scene with-phone" data-len="7" data-phone='[[0,"created","status"],[4,"created","log"]]' data-taps='[]'>
   <div class="eyebrow">Walletless demonstration</div><h2>One order for B&rsquo;s share.</h2>
@@ -84,8 +84,8 @@
   <div class="card"><b>HSK mainnet &middot; block 30,876,897</b><span>The same evidence, recorded on chain 177. Record 0x62d046f0&hellip;6b74d7</span></div></div>
 </section>
 <section class="scene center" data-len="6">
-  <h2>Try the dispute. Check the receipts.</h2>
-  <p class="lead">The submission links the interactive demo, the transaction and a read-only verifier. The evidence registry is live on HSK mainnet.</p>
+  <h2>Deals change. Old requests die.</h2>
+  <p class="lead">Try it without a wallet: bill-ion-hsk.vercel.app/demo/hsp.html</p>
 </section>
 <div id="phone" aria-hidden="true"><div id="screen">
   <div id="status-bar"><span>9:41</span><i></i><svg viewBox="0 0 62 14"><path d="M0 10h3v4H0zM5 7h3v7H5zM10 4h3v10h-3zM15 1h3v13h-3z"/><path d="M31 3c-3 0-6 1-8 3l2 2c3-3 9-3 12 0l2-2c-2-2-5-3-8-3zm0 5c-1 0-3 1-4 2l4 4 4-4c-1-1-3-2-4-2z"/><rect x="42" y="2" width="17" height="10" rx="2"/><rect x="60" y="5" width="2" height="4"/></svg></div>

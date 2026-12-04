@@ -76,6 +76,12 @@ output:not([hidden]) { display: block; }
 .settlement #approvals button { min-height: 44px; border-radius: 12px; }
 .settlement #approvals li { align-items: center; display: grid; grid-template-columns: 1.2em minmax(0, 1fr) auto; }
 .settlement #approvals li span { font-size: .89rem; }
+.settlement #approvals dl { grid-column: 2 / -1; margin: 0; font-size: .85rem; }
+.settlement #approvals dl div { padding: 6px 0; }
+.settlement #approvals dt { flex: 0 0 6em; font-weight: 700; }
+.settlement #approvals dd { flex: 1; font-weight: 400; }
+.settlement #approvals li:has(dl) { align-items: start; }
+.settlement #approvals li:has(dl) > :not(strong:first-child) { grid-column: 2 / -1; }
 .settlement .payment-info { margin: 16px 0; }
 .settlement .payment-info div { padding: 8px 0; }
 .settlement .payment-info dd, .settlement #lines span { font-variant-numeric: tabular-nums; }

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHspBrowserServer } from '../public/demo/hsp-server.js';
+import { coversDecrease, snapshotHash } from '../src/payments/hsp-demo.mjs';
 
 const base = '/api/hsp-demo/rooms/shared-receipt';
 
@@ -80,4 +81,25 @@ test('the mediation model receives the timeline summary and the food setting', a
   assert.match(prompt.user, /Google Maps Timeline/);
   assert.match(prompt.user, /can’t eat shrimp/);
   assert.match(prompt.system, /cannot eat/);
+});
+
+test('B’s decrease rule accepts a change only when it comes with evidence', async () => {
+  const { draft, revised } = await dispute(createHspBrowserServer());
+  const [before, after] = [draft.current, revised.body.current];
+  assert.equal(coversDecrease(before, after, 'b'), true);
+  assert.equal(coversDecrease(before, { ...after, mediation: { ...after.mediation, evidence: [] } }, 'b'), false);
+  assert.equal(coversDecrease(before, { ...after, mediation: null }, 'b'), false);
+});
+
+test('the split hash covers the evidence, so a changed piece of evidence is a different split', async () => {
+  const { revised } = await dispute(createHspBrowserServer());
+  const { hash, ...split } = revised.body.current;
+  assert.equal(snapshotHash(split), hash);
+  split.mediation.evidence[1].detail = 'B left at 21:00';
+  assert.notEqual(snapshotHash(split), hash);
+});
+
+test('evidence B submitted is marked for a person to check', async () => {
+  const { revised } = await dispute(createHspBrowserServer());
+  assert.match(revised.body.current.mediation.evidence[1].detail, /Submitted by B/);
 });

@@ -33,10 +33,13 @@ const DISPUTE = {
 const DISPUTED = RECEIPT.items.find((item) => item.time > LEFT.leftAt);
 const EVIDENCE = [
   { source: 'Receipt', detail: `${DISPUTED.name} ordered at ${DISPUTED.time}` },
-  { source: 'Map timeline', detail: `B left at ${LEFT.leftAt}, before that order` },
+  { source: 'Map timeline', detail: `B left at ${LEFT.leftAt}, before that order. Submitted by B, so a person checks it` },
   { source: 'Food setting', detail: `B’s agent: “${cannotEat(MEMORY.b, DISPUTED)}”` },
 ];
 const COUNTER = ['The extra snacks were ordered at 20:40 and the card was charged at 21:30.'];
+
+// The hash covers the evidence too, so an approval is tied to the evidence it was given for.
+export const snapshotHash = (snapshot) => createHash('sha256').update(JSON.stringify(['bill-ion-local-hsp-demo', snapshot])).digest('hex');
 
 // 비서가 낸 것은 누가 부담하는지(consumers)뿐이다. 몫과 지급액은 여기서 계산한다
 function buildSnapshot(version, expiresAt, alloc, mediation) {
@@ -57,12 +60,12 @@ function buildSnapshot(version, expiresAt, alloc, mediation) {
     },
     unpaidEdge: 'c-to-a',
   };
-  const hash = createHash('sha256').update(JSON.stringify(['bill-ion-local-hsp-demo', snapshot])).digest('hex');
-  return { ...snapshot, hash };
+  return { ...snapshot, hash: snapshotHash(snapshot) };
 }
 
 // A decrease grant is tied to one authenticated member and the exact source receipt.
 export function coversDecrease(previous, next, uid) {
+  if (!next.mediation?.evidence?.length) return false;
   if (next.roomId !== previous.roomId || next.version !== previous.version + 1 ||
       next.expiresAt !== previous.expiresAt || !(next.shares[uid] < previous.shares[uid])) return false;
   const terms = ['network', 'payer', 'payee', 'token', 'decimals', 'atomicPerHalfUnit', 'id'];

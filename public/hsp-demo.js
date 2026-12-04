@@ -37,13 +37,19 @@ async function request(path, actor, body) {
   return value;
 }
 
+const evidenceRows = (mediation) => (mediation?.evidence ?? []).map(({ source, detail }) => {
+  const row = document.createElement('div');
+  row.append(node('dt', source), node('dd', detail));
+  return row;
+});
+
 function approvalRow(actor) {
   const { current, previous, approvalSources, approvals, payment } = state;
   const row = document.createElement('li');
   const who = actor.toUpperCase();
   const source = approvalSources?.[actor];
   const approved = approvals.includes(actor);
-  const labels = { proposal: 'Accepted when A sent v2', decrease: 'Accepted by B’s decrease rule', manual: 'Approved this split' };
+  const labels = { proposal: 'Accepted when A sent v2', decrease: 'Accepted by B’s decrease rule', manual: 'Approved this evidence and split' };
   row.append(node('strong', who));
   if (approved) {
     row.append(node('span', labels[source] ?? 'Approved this split'));
@@ -58,8 +64,12 @@ function approvalRow(actor) {
     row.append(button);
   } else {
     const delta = current.shares[actor] - previous.shares[actor];
-    row.append(node('span', delta > 0 ? 'Share increases by ' + usd(delta) : 'Manual review'));
-    const button = node('button', delta > 0 ? 'Approve ' + who + '’s increase' : 'Approve ' + who + '’s share');
+    if (delta > 0 && current.mediation) {
+      const reasons = document.createElement('dl');
+      reasons.append(...evidenceRows(current.mediation));
+      row.append(node('span', 'Share increases by ' + usd(delta) + '. Here is why:'), reasons);
+    } else row.append(node('span', delta > 0 ? 'Share increases by ' + usd(delta) : 'Manual review'));
+    const button = node('button', delta > 0 ? 'Approve evidence and +' + usd(delta) : 'Approve ' + who + '’s share');
     button.id = 'approve-' + actor;
     button.type = 'button';
     button.disabled = busy || Boolean(payment);
@@ -77,11 +87,7 @@ function render() {
   const { mediation } = current;
   get('mediation').hidden = !mediation;
   for (const key of ['claim', 'counter', 'summary']) get(key).textContent = mediation?.[key] ?? '';
-  get('evidence').replaceChildren(...(mediation?.evidence ?? []).map(({ source, detail }) => {
-    const row = document.createElement('div');
-    row.append(node('dt', source), node('dd', detail));
-    return row;
-  }));
+  get('evidence').replaceChildren(...evidenceRows(mediation));
   get('source').textContent = !mediation ? '' : mediation.source === 'rules'
     ? 'Rule-based mediation · No AI model call' : 'Mediation model · ' + mediation.source;
   get('lines').replaceChildren(...current.lines.map((line) => {

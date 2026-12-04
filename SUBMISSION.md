@@ -1,10 +1,10 @@
 # Bill:ION — HSK Chain Horizon Hackathon · Seoul (Track 2: Agent Payments & A2A Settlement)
 
-**When a shared bill changes, ask the person who owes more. Retire the old payment request.**
+**Deals change. Agents bring the evidence. People sign the evidence.**
 
 A paid for the group. B left at 20:00, forty minutes before the extra snacks arrived. The receipt is genuine. What changed is who should pay for the last line. Bill:ION lets the group revise the split, lets B delegate consent for a smaller share, and gives C the decision about their increase.
 
-[Watch the 66-second captioned demo](video/bill-ion-demo.mp4) · [Public walletless demo](https://bill-ion-hsk.vercel.app/demo/hsp.html) · [Verify the published evidence](scripts/verify-public-demo-evidence.mjs)
+[Watch the 66-second captioned demo](video/bill-ion-demo.mp4) · [Public walletless demo](https://bill-ion-hsk.vercel.app/demo/hsp.html) · [Test results](https://bill-ion-hsk.vercel.app/demo/evidence.html) · [Verify the published evidence](scripts/verify-public-demo-evidence.mjs)
 
 ## Try the revised receipt
 
@@ -16,7 +16,7 @@ For the walkthrough in this checkout, run `npm start` and open [the local demo](
 | Revised after B's dispute | $35 | $20 | $35 |
 
 1. Review B's dispute. The mediator checks the order time, B's map timeline and B's food setting (sample data in this demo), proposes who shares each line, and the app computes the amounts. A reviews and sends the exact proposed revision, which records A's acceptance.
-2. B's prior opt-in permits the decrease within the same receipt, payee and currency, with no new line charged to B. The demo records B's consent against the new revision. C sees a $5 increase and must explicitly approve it.
+2. B's prior opt-in permits the decrease within the same receipt, payee and currency, with no new line charged to B. The demo records B's consent against the new revision. C sees the evidence beside the $5 increase and must explicitly approve both. The approval is tied to a hash that covers the evidence.
 3. Try the previous request. It returns `409 STALE_SNAPSHOT`. Try the current request while C is deciding. It returns `409 APPROVALS_MISSING`.
 4. Approve as C and prepare B's order. The walletless demo reserves one B → A order. C → A stays unpaid.
 
