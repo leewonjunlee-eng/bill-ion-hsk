@@ -17,18 +17,21 @@ function boundMandate(finalized, prepared, order, signature) {
   return json;
 }
 
-export async function submitHspQaPayment({ store, call, revision, prepared, signature, clock = Date.now }) {
+export async function submitHspQaPayment({ store, call, revision, prepared, signature, confirmedTotal, clock = Date.now }) {
   const order = store.read(revision);
   if (!order || ![133, 11155111].includes(order.chainId) || !order.flowId) throw new Error('HSP_SAVED_QA_ORDER_REQUIRED');
   if (order.status !== 'ORDER_CREATED') return order;
-  verifyHspQaWalletSignature({ prepared, order, signature, now: clock() });
+  verifyHspQaWalletSignature({ prepared, order, signature, confirmedTotal, now: clock() });
   const response = prepared.payment_mandate_contents?.payment_response;
   const details = response?.details;
   if (typeof prepared.cart_hash !== 'string' || !/^(?:0x)?[0-9a-f]{64}$/i.test(prepared.cart_hash) ||
       response?.request_id !== order.paymentRequestId ||
       typeof details?.payment_payload !== 'string') throw new Error('HSP_PREPARED_MANDATE_REQUIRED');
   const { nonce, validAfter, validBefore } = prepared.eip712.message;
-  const authorization = { nonce: nonce.toLowerCase(), validAfter, validBefore };
+  const authorization = {
+    nonce: nonce.toLowerCase(), validAfter, validBefore,
+    ...(confirmedTotal !== undefined ? { atomicAmount: confirmedTotal } : {}),
+  };
   const save = (status, previous) => store.transition({ ...order, status, authorization }, previous);
   if (!save('FINALIZING', 'ORDER_CREATED')) return store.read(revision);
 
@@ -39,7 +42,7 @@ export async function submitHspQaPayment({ store, call, revision, prepared, sign
       payment_mandate_contents: prepared.payment_mandate_contents, cart_hash: prepared.cart_hash,
     });
     mandate = boundMandate(finalized, prepared, order, signature);
-    verifyHspQaWalletSignature({ prepared, order, signature, now: clock() });
+    verifyHspQaWalletSignature({ prepared, order, signature, confirmedTotal, now: clock() });
   } catch (error) {
     console.error(`HSP finalize failed: ${error.message}`);
     save('FINALIZATION_UNRESOLVED', 'FINALIZING');

@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { createChainRpc } from '../src/payments/chain-receipt.mjs';
-import { createHspQaQuery } from '../src/payments/hsp-qa-query.mjs';
+import { createHspQaClient, createHspQaQuery } from '../src/payments/hsp-qa-query.mjs';
 import { openHspEvidenceStore } from '../src/payments/hsp-evidence-store.mjs';
 import { openHspQaOrders } from '../src/payments/hsp-qa-order.mjs';
 import { reconcileHspQaPayment } from '../src/payments/hsp-qa-reconcile.mjs';
@@ -17,8 +17,10 @@ try {
     const url = rpcUrls.get(orders.read(revision)?.chainId);
     if (!url) throw new Error('Expected an HSK testnet or Sepolia HSP QA order');
     evidenceStore = openHspEvidenceStore(fileURLToPath(new URL('../.hsp-qa-evidence.sqlite', import.meta.url)));
+    const call = createHspQaClient();
     const result = await reconcileHspQaPayment({
       orders, evidenceStore, revision, query: createHspQaQuery(), rpc: createChainRpc(url),
+      loadOrder: (flowId) => call('get_order', { flow_id: flowId }),
     });
     console.log(JSON.stringify(result, null, 2));
   } finally {

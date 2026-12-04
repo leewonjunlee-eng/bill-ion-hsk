@@ -123,7 +123,7 @@ export function createHspQaQuery(fetchImpl = fetch) {
 }
 
 // order must come from the server's saved preparation record, never from a browser body.
-export async function verifyHspQaPayment({ query, rpc, order }) {
+export async function verifyHspQaPayment({ query, rpc, order, loadOrder }) {
   const { flowId, paymentRequestId, merchantName } = order;
   if (![flowId, paymentRequestId, merchantName].every((value) => typeof value === 'string' && value.trim())) {
     throw new Error('HSP_ORDER_REFERENCE_REQUIRED');
@@ -136,7 +136,23 @@ export async function verifyHspQaPayment({ query, rpc, order }) {
   const status = result?.status ?? payment?.status;
   if (!safeStatuses.has(status)) throw new Error('HSP_PAYMENT_NOT_SAFE');
   const attribution = [result.attribution_verified, payment.attribution_verified].filter((value) => value !== undefined);
-  if (!attribution.length || attribution.some((value) => value !== true)) throw new Error('HSP_ATTRIBUTION_UNVERIFIED');
+  if (!attribution.length || attribution.some((value) => value !== true)) {
+    // QA can omit the merchant from query_payment. Confirm it on the matching get_order response.
+    if (!loadOrder || result.merchant_name !== '' || result.expected_merchant_name !== merchantName ||
+        (payment.merchant_name !== undefined && payment.merchant_name !== '') ||
+        result.attribution_verified !== false || payment.attribution_verified === false && payment !== result) {
+      throw new Error('HSP_ATTRIBUTION_UNVERIFIED');
+    }
+    const stored = await loadOrder(flowId);
+    const methods = Array.isArray(stored?.method_data) ? stored.method_data : [];
+    if (stored?.merchant_name !== merchantName || stored.payment_request_id !== paymentRequestId ||
+        (stored.flow_id !== undefined && stored.flow_id !== flowId) ||
+        !methods.some((method) => Number(method.chain_id) === order.chainId &&
+          method.contract_address?.toLowerCase() === order.token.toLowerCase() &&
+          method.pay_to?.toLowerCase() === order.payee.toLowerCase())) {
+      throw new Error('HSP_ATTRIBUTION_UNVERIFIED');
+    }
+  }
   // Require an explicit echo of both IDs before treating the query as order-linked.
   if ((payment.flow_id ?? result.flow_id) !== flowId ||
       (payment.payment_request_id ?? result.payment_request_id) !== paymentRequestId ||
@@ -158,7 +174,7 @@ export function verifyHspSourceTransfer(rpc, order, transactionHash) {
     throw new Error('HSP_SAVED_AUTHORIZATION_REQUIRED');
   }
   return verifyChainTransfer(rpc, {
-    ...order, amount: order.atomicAmount, transactionHash, authorizationNonce: order.authorization.nonce,
+    ...order, amount: order.authorization.atomicAmount ?? order.atomicAmount, transactionHash, authorizationNonce: order.authorization.nonce,
   });
 }
 
@@ -166,7 +182,8 @@ export function hspProof(order, transfer) {
   const { flowId, paymentRequestId, merchantName, proofSalt, revisionCommitment, authorization } = order;
   const terms = {
     merchantName, token: order.token.toLowerCase(), payer: order.payer.toLowerCase(),
-    payee: order.payee.toLowerCase(), amount: order.atomicAmount,
+    payee: order.payee.toLowerCase(), amount: authorization.atomicAmount ?? order.atomicAmount,
+    ...(authorization.atomicAmount !== undefined ? { approvedOrderAmount: order.atomicAmount } : {}),
   };
   const revision = revisionCommitment.toLowerCase();
   const proof = '0x' + createHash('sha256').update(JSON.stringify([

@@ -86,3 +86,19 @@ test('reports QA access denial without making a tool call', async () => {
   await assert.rejects(query(order), /HSP_QA_HTTP_403/);
   assert.equal(requests, 1);
 });
+
+test('a blank merchant in the HSP reply is accepted only when the stored order matches', async () => {
+  const saved = { ...order, chainId: 11155111, token: '0x' + '3'.repeat(40), payee: '0x' + '4'.repeat(40) };
+  const response = { ...reply, attribution_verified: false, merchant_name: '', expected_merchant_name: saved.merchantName };
+  const stored = {
+    merchant_name: saved.merchantName, payment_request_id: saved.paymentRequestId,
+    method_data: [{ chain_id: saved.chainId, contract_address: saved.token, pay_to: saved.payee }],
+  };
+  const verify = (found) => verifyHspQaPayment({
+    order: saved, query: async () => response, loadOrder: async () => found, rpc: () => assert.fail('unexpected chain lookup'),
+  });
+  // Past the merchant check, this order stops at the next one because it has no saved authorization.
+  await assert.rejects(verify(stored), /HSP_SAVED_AUTHORIZATION_REQUIRED/);
+  await assert.rejects(verify({ ...stored, merchant_name: 'Other' }), /HSP_ATTRIBUTION_UNVERIFIED/);
+  await assert.rejects(verify({ ...stored, method_data: [{ ...stored.method_data[0], pay_to: saved.token }] }), /HSP_ATTRIBUTION_UNVERIFIED/);
+});

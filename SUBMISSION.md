@@ -30,7 +30,7 @@ The claim and reply are synthetic. The walletless demo uses rule-based mediation
 | --- | --- |
 | All three wallets sign the same revision, amount, parties, token, chain and expiry | `src/payments/hsp-qa-approval.mjs` |
 | One order per room; a stale or unpublished revision cannot reserve | `src/payments/hsp-qa-order.mjs` (SQLite transaction and unique index) |
-| The EIP-712 / x402 request must match the approved terms exactly before signing | `src/payments/hsp-signing-policy.mjs` |
+| The EIP-712 / x402 request must match the approved terms before signing. HSP can quote a total slightly above the approved amount; then the payer confirms and signs that exact total. The 12 payments ranged from 0.020000 to 0.020104 test USDC | `src/payments/hsp-signing-policy.mjs`, `hsp-qa-prepare.mjs` |
 | A lost reply never triggers a second submission | `src/payments/hsp-qa-submit.mjs` |
 | `VERIFIED` needs the HSP status and both order IDs, plus the ERC-20 `Transfer` and EIP-3009 `AuthorizationUsed(payer, nonce)` logs in one receipt | `src/payments/hsp-qa-query.mjs`, `chain-receipt.mjs` |
 | One transaction cannot prove two orders | `src/payments/hsp-evidence-store.mjs` |

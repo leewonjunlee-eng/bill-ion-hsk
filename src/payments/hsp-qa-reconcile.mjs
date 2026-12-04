@@ -4,7 +4,7 @@ const reconcilable = new Set([
   'FINALIZING', 'FINALIZATION_UNRESOLVED', 'SUBMITTING', 'SUBMITTED', 'SUBMISSION_UNRESOLVED', 'VERIFIED',
 ]);
 
-export async function reconcileHspQaPayment({ orders, evidenceStore, revision, query, rpc }) {
+export async function reconcileHspQaPayment({ orders, evidenceStore, revision, query, rpc, loadOrder }) {
   if (typeof revision !== 'string' || !/^0x[0-9a-f]{64}$/i.test(revision)) {
     throw new Error('HSP_REVISION_COMMITMENT_REQUIRED');
   }
@@ -13,7 +13,7 @@ export async function reconcileHspQaPayment({ orders, evidenceStore, revision, q
   if (!order || order.revisionCommitment !== key || ![133, 11155111].includes(order.chainId) ||
       !reconcilable.has(order.status)) throw new Error('HSP_ORDER_NOT_RECONCILABLE');
 
-  const evidence = await verifyHspQaPayment({ order, query, rpc });
+  const evidence = await verifyHspQaPayment({ order, query, rpc, loadOrder });
   const claim = evidenceStore.claim(evidence);
   const verifiedOrder = {
     ...order,

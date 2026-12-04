@@ -240,3 +240,21 @@ test('three signed approvals can drive a QA fixture through order, wallet, submi
   assert.equal(verified.evidence.transfer.transactionHash, transactionHash);
   assert.deepEqual(calls, ['get_chain_config', 'create_order', 'get_order', 'prepare_payment', 'finalize_payment', 'submit_payment', 'query_payment']);
 });
+
+test('a higher HSP quote needs its exact total confirmed, and never lowers the approved amount', async () => {
+  const signer = Wallet.createRandom();
+  const order = { ...terms, payer: signer.address, flowId: 'flow-a', merchantName: 'Bill:ION' };
+  const call = async (name) => name === 'get_order'
+    ? { merchant_name: order.merchantName, payment_request_id: order.paymentRequestId }
+    : fixture({ ...order, atomicAmount: '20071' });
+  const prepare = (confirmedTotal) => prepareHspQaSigningRequest({ call, rpc: enoughBalance, order, confirmedTotal, clock: () => now });
+  await assert.rejects(prepare(), /QUOTE_MISMATCH/);
+  await assert.rejects(prepare('20072'), /QUOTE_MISMATCH/);
+  await assert.rejects(prepare('19999'), /HSP_CONFIRMED_TOTAL_INVALID/);
+  const { prepared, walletRequest } = await prepare('20071');
+  assert.equal(walletRequest.message.value, '20071');
+  const types = { TransferWithAuthorization: walletRequest.types.TransferWithAuthorization };
+  const signature = await signer.signTypedData(walletRequest.domain, types, walletRequest.message);
+  assert.equal(verifyHspQaWalletSignature({ prepared, order, signature, confirmedTotal: '20071', now }), signer.address);
+  assert.throws(() => verifyHspQaWalletSignature({ prepared, order, signature, now }), /QUOTE_MISMATCH/);
+});
