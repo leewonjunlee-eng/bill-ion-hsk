@@ -133,3 +133,29 @@ test('money: 달러·유로는 소수 둘째 자리까지, 원·엔은 정수로
   assert.equal(money(0.1 + 0.2, 'EUR'), '0.3 EUR');
   assert.equal(money(1234.4, 'JPY'), '¥1,234');
 });
+
+test('ruleAllocate: 못 먹는 음식이 이름에 있는 메뉴에서는 그 사람을 뺀다', () => {
+  const members = [{ uid: 'a', name: 'A' }, { uid: 'b', name: 'B' }, { uid: 'c', name: 'C' }];
+  const split = (food, memory) => ruleAllocate({
+    present: ['a', 'b', 'c'], items: [{ id: 'x', name: food, qty: 1, unit: 3, tags: ['나눠 먹는 안주'] }],
+  }, { b: [memory] }, members).x;
+  for (const [food, memory] of [
+    ['Extra shrimp snacks', 'I can’t eat shrimp'], ['Peanut tofu', "I don't eat peanuts"], ['Shrimp toast', 'I am allergic to shrimp and peanuts'],
+    ['새우튀김', '새우를 못 먹어요'], ['땅콩 과자', '땅콩 알레르기가 있어요'], ['오이무침', '저는 오이는 먹지 않아요'],
+  ]) {
+    assert.deepEqual(split(food, memory).consumers, ['a', 'c'], `${food} / ${memory}`);
+    assert.match(split(food, memory).reason, /excluded/);
+  }
+  for (const [food, memory] of [['Shrimp toast', 'I can eat shrimp'], ['Eggplant', 'I don’t eat eggs'], ['Beef', 'I can’t eat shrimp'], ['새우튀김', '새우를 잘 먹어요'],
+    ['Shrimp-free salad', 'I can’t eat shrimp'], ['Shrimp toast', 'I am not allergic to shrimp'], ['새우튀김', '새우 알레르기 없어요']]) {
+    assert.deepEqual(split(food, memory).consumers, ['a', 'b', 'c'], `${food} / ${memory}`);
+  }
+});
+
+test('ruleAllocate: 모두가 못 먹는 메뉴는 아무도 안 내는 대신 사람에게 확인을 맡긴다', () => {
+  const members = [{ uid: 'a', name: 'A' }, { uid: 'b', name: 'B' }];
+  const out = ruleAllocate({ present: ['a', 'b'], items: [{ id: 'x', name: 'Shrimp toast', qty: 1, unit: 3, tags: ['나눠 먹는 안주'] }] },
+    { a: ['I can’t eat shrimp'], b: ['I can’t eat shrimp'] }, members).x;
+  assert.deepEqual(out.consumers, ['a', 'b']);
+  assert.ok(out.confidence < 0.7);
+});

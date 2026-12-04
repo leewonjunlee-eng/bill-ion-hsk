@@ -63,3 +63,21 @@ test('the rule summary mentions alcohol only when the receipt has it', async () 
   const { revised } = await dispute(createHspBrowserServer());
   assert.doesNotMatch(revised.body.current.mediation.summary, /alcohol/i);
 });
+
+test('the mediator shows the order time, map timeline and food setting it checked', async () => {
+  const { revised } = await dispute(createHspBrowserServer());
+  const { mediation } = revised.body.current;
+  assert.deepEqual(mediation.evidence.map((e) => e.source), ['Receipt', 'Map timeline', 'Food setting']);
+  assert.match(mediation.evidence[0].detail, /20:40/);
+  assert.match(mediation.evidence[1].detail, /20:00/);
+  assert.match(mediation.evidence[2].detail, /shrimp/i);
+});
+
+test('the mediation model receives the timeline summary and the food setting', async () => {
+  let prompt;
+  const gemini = { model: 'spy', generate: async (p) => { prompt = p; return { summary: 's', lines: [] }; } };
+  await dispute(createHspBrowserServer({ gemini }));
+  assert.match(prompt.user, /Google Maps Timeline/);
+  assert.match(prompt.user, /can’t eat shrimp/);
+  assert.match(prompt.system, /cannot eat/);
+});

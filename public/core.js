@@ -109,6 +109,18 @@ const NO = String.raw`\b(?:don['’]?t|doesn['’]?t|do not|does not|can['’]?t
 const NO_ALCOHOL = new RegExp(String.raw`술을\s*(?:마시지|안\s*마시|못\s*마시)|${NO}\s+(?:drink|have)s?\s+(?:any\s+)?(?:alcohol|liquor)\b`, 'i');
 const NO_RAW = new RegExp(String.raw`날생선|회를?\s*(?:먹지|안\s*먹|못\s*먹)|${NO}\s+(?:eat|have)s?\s+(?:any\s+)?(?:raw\s+(?:fish|seafood)|sashimi)\b`, 'i');
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// 못 먹는 음식: 기억에 적은 음식 이름이 메뉴 이름에 있으면 그 사람을 뺀다.
+// ponytail: 이름에 없는 재료와 한 글자 한국어 음식은 못 알아본다. Gemini를 쓰면 모델이 기억 전체를 읽는다
+const AVOID_EN = new RegExp(String.raw`(?:${NO}\s+eats?\s+(?:any\s+)?|(?<!\bnot\s+)\ballergic\s+to\s+)([^.;!?]+)`, 'i');
+const AVOID_KO = /(\S{2,}?)(?:을|를|은|는|도)?\s*(?:(?:못|안)\s*먹|먹지\s*(?:못|않)|알레르기(?!\S*\s*없))/;
+function avoids(memory, itemName) {
+  const food = itemName.replace(/\S+[-\s]free\b/gi, ''); // 'Shrimp-free'는 새우가 없는 메뉴다
+  const en = memory.match(AVOID_EN)?.[1].split(/,|\b(?:and|or|but)\b/i).map((w) => w.trim().replace(/([^s])s$/i, '$1')).filter((w) => w.length > 2) ?? [];
+  const ko = memory.match(AVOID_KO)?.[1];
+  return en.some((w) => new RegExp(String.raw`\b${escapeRe(w)}(?:e?s)?\b`, 'i').test(food)) || Boolean(ko && food.includes(ko));
+}
+/** 이 메뉴를 못 먹는다고 적은 기억. 없으면 undefined */
+export const cannotEat = (memories, item) => (memories ?? []).find((m) => avoids(m, item.name));
 
 export function ruleAllocate(exp, memoryByUid, members, presentAt = () => exp.present) {
   const name = (uid) => nameOf(members, uid);
@@ -117,10 +129,14 @@ export function ruleAllocate(exp, memoryByUid, members, presentAt = () => exp.pr
     const present = presentAt(it);
     const notes = [];
     const eligible = present.filter((p) => {
-      const m = (it.tags.includes('술') && mentions(memoryByUid, p, NO_ALCOHOL)) || (it.tags.includes('날생선') && mentions(memoryByUid, p, NO_RAW));
+      const m = (it.tags.includes('술') && mentions(memoryByUid, p, NO_ALCOHOL)) || (it.tags.includes('날생선') && mentions(memoryByUid, p, NO_RAW)) || cannotEat(memoryByUid[p], it);
       if (m) notes.push(`${name(p)}'s agent memory “${m}”`);
       return !m;
     });
+    if (!eligible.length && present.length) {
+      out[it.id] = { consumers: present, confidence: 0.35, reason: 'Agent memories exclude everyone present. Please confirm.' };
+      continue;
+    }
     const itemRe = new RegExp(escapeRe(it.name), 'i');
     const named = eligible.filter((p) => mentions(memoryByUid, p, itemRe));
     const sober = present.filter((p) => mentions(memoryByUid, p, NO_ALCOHOL));

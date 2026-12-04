@@ -77,6 +77,11 @@ function render() {
   const { mediation } = current;
   get('mediation').hidden = !mediation;
   for (const key of ['claim', 'counter', 'summary']) get(key).textContent = mediation?.[key] ?? '';
+  get('evidence').replaceChildren(...(mediation?.evidence ?? []).map(({ source, detail }) => {
+    const row = document.createElement('div');
+    row.append(node('dt', source), node('dd', detail));
+    return row;
+  }));
   get('source').textContent = !mediation ? '' : mediation.source === 'rules'
     ? 'Rule-based mediation · No AI model call' : 'Mediation model · ' + mediation.source;
   get('lines').replaceChildren(...current.lines.map((line) => {

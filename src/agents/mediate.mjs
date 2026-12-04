@@ -19,7 +19,7 @@ export function mediatePrompt({ exp, room, dispute, counter = [], memoryByUid })
     'Rules:',
     '1. Use only facts confirmed by the evidence. If pieces of evidence disagree, lower confidence.',
     '2. Distinguish payment time from order time. A person who left does not pay for orders made after they left.',
-    '3. Assign a "나눠 먹는 안주" line to everyone present at its order time, and a per-glass item to as many people as the quantity. Leave people whose memory shows they do not drink alcohol out of "술" lines.',
+    '3. Assign a "나눠 먹는 안주" line to everyone present at its order time, and a per-glass item to as many people as the quantity. Leave people whose memory shows they do not drink alcohol out of "술" lines, and people whose memory shows they cannot eat a food out of lines with that food.',
     '4. Write summary and reason in English. Keep summary to at most two sentences that both sides can understand right away. Do not calculate amounts.',
     '5. A Google Maps Timeline summary is submitted by the person who raised the dispute, so it is a self-report that could be forged or altered. leftAt is the time they left the place they were at for the first order; stayedUntil means they stayed at that place until payment. It has no place names or coordinates. Do not lower confidence on every line just because it is a self-report. Only for lines where pieces of evidence conflict, set evidenceConflict=true and confidence 0.49 or lower, and explain the conflict in reason. Lines without a conflict have evidenceConflict=false. The server separately decides whether anything is finalized automatically.',
     `6. ${DATA_NOT_INSTRUCTIONS}`,

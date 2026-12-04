@@ -207,7 +207,7 @@ export function createAgentPanel({ api, roomId, summary, meName, rerender, openS
         <section class="group"><h3 class="group-label"><span>Memories ${v.memory.length}/${v.memoryLimit}</span></h3>
           <div class="list">${memoryRowsHtml(v, roomId, ui)}</div>
           ${full ? `<p class="group-note">The free plan holds up to ${v.memoryLimit}. Tap a memory and delete it to add another.</p>`
-            : `<div class="mem-add"><input data-mem value="${esc(ui.memDraft)}" maxlength="${MEMORY_MAX_CHARS}" placeholder="e.g. I don’t drink alcohol" aria-label="New memory"><button type="button" class="btn sm" data-action="mem-add">Add</button></div>`}
+            : `<div class="mem-add"><input data-mem value="${esc(ui.memDraft)}" maxlength="${MEMORY_MAX_CHARS}" placeholder="e.g. I can’t eat shrimp" aria-label="New memory"><button type="button" class="btn sm" data-action="mem-add">Add</button></div>`}
           ${errorHtml('memory')}${noticeHtml('memory')}
           <p class="group-note">Tap a memory to edit or delete it. Only shared memories are used to split and mediate in this room. Room members never see them; they may be quoted only as evidence when a dispute is mediated.</p></section>
         <section class="group"><h3 class="group-label"><span>Payout account</span></h3><div class="list">${payout}</div>

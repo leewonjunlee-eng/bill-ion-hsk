@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { HttpError, readJson, send } from '../http.mjs';
 import { mediateWithGemini } from '../agents/mediate.mjs';
+import { cannotEat } from '../../public/core.js';
+import { readVisits, departure, timelineSummary } from '../../public/timeline.js';
 
 const ROOT = '/api/hsp-demo/rooms/:id';
 const ROOM = 'shared-receipt';
@@ -10,17 +12,30 @@ const PAYABLE_EDGE = 'b-to-a';
 // 합성 영수증과 이의. 원본 중재 비서에 그대로 넣는다. unit은 데모 단위다
 const NAMES = MEMBERS.map((uid) => ({ uid, name: uid.toUpperCase() }));
 const RECEIPT = {
-  title: 'Event after-party', payer: 'a', method: 'card', time: '21:30', split: 'items', present: MEMBERS,
+  title: 'Event after-party', payer: 'a', method: 'card', date: '2026-12-04', time: '21:30', split: 'items', present: MEMBERS,
   items: [
     { id: 'supplies', name: 'Shared snacks', qty: 1, unit: 6, time: '19:00', tags: ['나눠 먹는 안주'] },
-    { id: 'extras', name: 'Extra snacks', qty: 1, unit: 3, time: '20:40', tags: ['나눠 먹는 안주'] },
+    { id: 'extras', name: 'Extra shrimp snacks', qty: 1, unit: 3, time: '20:40', tags: ['나눠 먹는 안주'] },
   ],
 };
+// B가 낸 근거. 구글 지도 타임라인과 같은 형식의 샘플이고, 기본 앱과 같은 코드로 떠난 시각만 꺼낸다
+const TIMELINE = { semanticSegments: [
+  { startTime: '2026-12-04T18:50:00+09:00', endTime: '2026-12-04T20:00:00+09:00', visit: { probability: 0.9 } },
+  { startTime: '2026-12-04T20:30:00+09:00', endTime: '2026-12-04T23:50:00+09:00', visit: { probability: 0.9, topCandidate: { semanticType: 'HOME' } } },
+] };
+const LEFT = departure(readVisits(TIMELINE), RECEIPT);
+const MEMORY = { b: ['I can’t eat shrimp'] };
 const DISPUTE = {
   by: 'b',
-  claim: 'I left at 20:00, so I didn’t eat the extra snacks ordered after that.',
-  evidence: [{ kind: 'left_at', time: '20:00', summary: 'B’s self-report: left at 20:00', requiresHumanApproval: true }],
+  claim: 'I left at 20:00 and I can’t eat shrimp, so the extra snacks aren’t mine.',
+  evidence: [{ kind: 'left_at', time: LEFT.leftAt, source: 'timeline_export', summary: timelineSummary(LEFT, RECEIPT), requiresHumanApproval: true }],
 };
+const DISPUTED = RECEIPT.items.find((item) => item.time > LEFT.leftAt);
+const EVIDENCE = [
+  { source: 'Receipt', detail: `${DISPUTED.name} ordered at ${DISPUTED.time}` },
+  { source: 'Map timeline', detail: `B left at ${LEFT.leftAt}, before that order` },
+  { source: 'Food setting', detail: `B’s agent: “${cannotEat(MEMORY.b, DISPUTED)}”` },
+];
 const COUNTER = ['The extra snacks were ordered at 20:40 and the card was charged at 21:30.'];
 
 // 비서가 낸 것은 누가 부담하는지(consumers)뿐이다. 몫과 지급액은 여기서 계산한다
@@ -142,12 +157,12 @@ export function registerHspDemoRoutes(routes, {
     // 막힌 요청으로는 비서를 부르지 않는다. 비서 호출은 저장 트랜잭션 밖에서 하고, 저장할 때 다시 검사한다
     check(read() ?? change((state) => state));
     const { summary, alloc, source } = await mediateWithGemini(gemini, {
-      exp: RECEIPT, room: { members: NAMES }, dispute: DISPUTE, counter: COUNTER, memoryByUid: {},
+      exp: RECEIPT, room: { members: NAMES }, dispute: DISPUTE, counter: COUNTER, memoryByUid: MEMORY,
     });
     return change((state) => {
       const { expiresAt } = check(state);
       state.snapshots = [state.snapshots[0], buildSnapshot(2, expiresAt, alloc, {
-        source, summary, claim: DISPUTE.claim, counter: COUNTER[0],
+        source, summary, claim: DISPUTE.claim, counter: COUNTER[0], evidence: EVIDENCE,
       })];
       state.version = 2;
       const [before, after] = state.snapshots;

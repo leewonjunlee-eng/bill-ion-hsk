@@ -15,7 +15,7 @@ For the walkthrough in this checkout, run `npm start` and open [the local demo](
 | Original draft | $30 | $30 | $30 |
 | Revised after B's dispute | $35 | $20 | $35 |
 
-1. Review B's dispute. The mediator proposes who shares each line, and the app computes the amounts. A reviews and sends the exact proposed revision, which records A's acceptance.
+1. Review B's dispute. The mediator checks the order time, B's map timeline and B's food setting (sample data in this demo), proposes who shares each line, and the app computes the amounts. A reviews and sends the exact proposed revision, which records A's acceptance.
 2. B's prior opt-in permits the decrease within the same receipt, payee and currency, with no new line charged to B. The demo records B's consent against the new revision. C sees a $5 increase and must explicitly approve it.
 3. Try the previous request. It returns `409 STALE_SNAPSHOT`. Try the current request while C is deciding. It returns `409 APPROVALS_MISSING`.
 4. Approve as C and prepare B's order. The walletless demo reserves one B → A order. C → A stays unpaid.

@@ -30,7 +30,7 @@ So instead of posting requests and reminders in a group chat, my agent sends an 
 | --- | --- |
 | I worry that settling up will hurt the relationship | Agents handle requests, acceptance and reminders. Nothing is posted to a group chat |
 | I forget to post the settlement | Just record the expense with a receipt photo or by hand; the agent carries on from invoicing to reminders |
-| We ordered different things, which is hard to reflect | Each receipt line is split using the memories shared with the agents (for example, "I don't drink alcohol"). Other people cannot see the memory text |
+| We ordered different things, which is hard to reflect | Each receipt line is split using the memories shared with the agents (for example, "I don't drink alcohol" or "I can't eat shrimp"). Other people cannot see the memory text |
 | It is unclear which date's exchange rate to use for a trip | A foreign-currency room agrees on an exchange rate policy before settling, and each expense shows how it was calculated |
 | I miss the time to send money | The agent reminds you at the send timing you gave it (when convenient, payday and so on) |
 | I dispute my share | A neutral mediator agent proposes a split using both sides' evidence and the receipt order times |
