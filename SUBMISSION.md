@@ -22,7 +22,7 @@ For the walkthrough in this checkout, run `npm start` and open [the local demo](
 
 The example needs **one additional confirmation after A sends the proposal**. The real HSP QA path independently requires three fresh wallet signatures over the exported revision and a separate payer authorization. The verified payment below was made with that signed QA path. It demonstrates settlement of the same allocation at 1/1000 scale: B's $20 share was paid as 0.02 test USDC. No walletless interaction can spend funds.
 
-The claim and reply are synthetic. The walletless demo uses rule-based mediation. The local server can use Gemini when configured, falling back to rules on failure. Live-model behavior in this HSP demo was exercised with a test double. The separate base app provides the original room and mediation experience.
+The claim and reply are synthetic. The walletless demo asks Gemini through a server function (`api/mediate.mjs`) with this fixed sample and reuses the answer. If Gemini is unavailable, it mediates with rules. The screen names which one was used. The separate base app provides the original room and mediation experience.
 
 ## How the payment boundary works (HSP QA path)
 
