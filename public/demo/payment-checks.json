@@ -1,0 +1,233 @@
+{
+  "ranAt": "2026-12-04T04:58:34.151Z",
+  "note": "Local run of the real code. Wallets are throwaway, the HSP gateway is a stub, no funds moved.",
+  "results": [
+    {
+      "group": "consent",
+      "name": "B pays less: covered by policy",
+      "expected": "decrease",
+      "actual": "decrease",
+      "pass": true
+    },
+    {
+      "group": "consent",
+      "name": "C pays more: not approved automatically",
+      "expected": "false",
+      "actual": "false",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Pay with the old version",
+      "expected": "409 STALE_SNAPSHOT",
+      "actual": "409 STALE_SNAPSHOT",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Pay before C approves",
+      "expected": "409 APPROVALS_MISSING",
+      "actual": "409 APPROVALS_MISSING",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Changed split contents",
+      "expected": "409 HASH_MISMATCH",
+      "actual": "409 HASH_MISMATCH",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Own amount added to the request",
+      "expected": "400 INVALID_FIELDS",
+      "actual": "400 INVALID_FIELDS",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Someone other than B pays",
+      "expected": "403 PAYER_REQUIRED",
+      "actual": "403 PAYER_REQUIRED",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "C approves the old version",
+      "expected": "409 STALE_SNAPSHOT",
+      "actual": "409 STALE_SNAPSHOT",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Pay with someone else’s payment line",
+      "expected": "409 EDGE_NOT_PAYABLE",
+      "actual": "409 EDGE_NOT_PAYABLE",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "B sends the new split in A’s place",
+      "expected": "403 PROPOSER_REQUIRED",
+      "actual": "403 PROPOSER_REQUIRED",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Split changed again after it was sent",
+      "expected": "409 REVISION_LOCKED",
+      "actual": "409 REVISION_LOCKED",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Outsider tries to pay",
+      "expected": "404 ROOM_NOT_FOUND",
+      "actual": "404 ROOM_NOT_FOUND",
+      "pass": true
+    },
+    {
+      "group": "control",
+      "name": "Orders created by blocked attempts",
+      "expected": "0",
+      "actual": "0",
+      "pass": true
+    },
+    {
+      "group": "recovery",
+      "name": "20 identical payment requests at once",
+      "expected": "20 answered, 1 order created",
+      "actual": "20 answered, 1 order created",
+      "pass": true,
+      "sent": 1
+    },
+    {
+      "group": "consent",
+      "name": "New item added: policy does not apply",
+      "expected": "false",
+      "actual": "false",
+      "pass": true
+    },
+    {
+      "group": "consent",
+      "name": "Payee changed: policy does not apply",
+      "expected": "false",
+      "actual": "false",
+      "pass": true
+    },
+    {
+      "group": "control",
+      "name": "Untouched payment request is allowed",
+      "expected": "ALLOWED",
+      "actual": "ALLOWED",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Amount changed before signing",
+      "expected": "HSP_SIGNING_TERMS_MISMATCH",
+      "actual": "HSP_SIGNING_TERMS_MISMATCH",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Payee changed before signing",
+      "expected": "HSP_SIGNING_TERMS_MISMATCH",
+      "actual": "HSP_SIGNING_TERMS_MISMATCH",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Chain changed before signing",
+      "expected": "HSP_SIGNING_DOMAIN_MISMATCH",
+      "actual": "HSP_SIGNING_DOMAIN_MISMATCH",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Token contract changed before signing",
+      "expected": "HSP_SIGNING_DOMAIN_MISMATCH",
+      "actual": "HSP_SIGNING_DOMAIN_MISMATCH",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Validity period extended before signing",
+      "expected": "HSP_SIGNING_WINDOW_MISMATCH",
+      "actual": "HSP_SIGNING_WINDOW_MISMATCH",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Quote amount changed",
+      "expected": "HSP_QUOTE_MISMATCH",
+      "actual": "HSP_QUOTE_MISMATCH",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Hidden payload differs from what is shown",
+      "expected": "HSP_ENCODED_PAYLOAD_MISMATCH",
+      "actual": "HSP_ENCODED_PAYLOAD_MISMATCH",
+      "pass": true
+    },
+    {
+      "group": "control",
+      "name": "Three signatures are accepted",
+      "expected": "ALLOWED",
+      "actual": "ALLOWED",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Only two of three signatures",
+      "expected": "HSP_ALL_APPROVALS_REQUIRED",
+      "actual": "HSP_ALL_APPROVALS_REQUIRED",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "One person signs twice",
+      "expected": "HSP_ALL_APPROVALS_REQUIRED",
+      "actual": "HSP_ALL_APPROVALS_REQUIRED",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Signatures reused for another amount",
+      "expected": "HSP_ALL_APPROVALS_REQUIRED",
+      "actual": "HSP_ALL_APPROVALS_REQUIRED",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Signatures reused for another version",
+      "expected": "HSP_ALL_APPROVALS_REQUIRED",
+      "actual": "HSP_ALL_APPROVALS_REQUIRED",
+      "pass": true
+    },
+    {
+      "group": "blocked",
+      "name": "Expired signatures",
+      "expected": "HSP_APPROVAL_MANIFEST_EXPIRED",
+      "actual": "HSP_APPROVAL_MANIFEST_EXPIRED",
+      "pass": true
+    },
+    {
+      "group": "recovery",
+      "name": "Order reply lost, then tried 3 times",
+      "expected": "1 order sent (UNKNOWN)",
+      "actual": "1 order sent (UNKNOWN)",
+      "pass": true,
+      "sent": 1
+    },
+    {
+      "group": "recovery",
+      "name": "Payment reply lost, then tried 3 times",
+      "expected": "1 payment sent (SUBMISSION_UNRESOLVED)",
+      "actual": "1 payment sent (SUBMISSION_UNRESOLVED)",
+      "pass": true,
+      "sent": 1
+    }
+  ]
+}

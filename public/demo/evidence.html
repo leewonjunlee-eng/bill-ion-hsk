@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bill:ION · Evidence</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../hsp-demo.css">
+  <link rel="stylesheet" href="evidence.css">
+  <script type="module" src="evidence.js"></script>
+</head>
+<body class="settlement evidence">
+  <main>
+    <header><div class="brand">Bill<span>:ION</span></div><a href="hsp.html">Open the demo</a></header>
+    <h1>Evidence</h1>
+    <dl class="totals">
+      <div><dt>Real HSP test payments verified</dt><dd id="paid"></dd></div>
+      <div><dt>Attack attempts blocked</dt><dd id="blocked">—</dd></div>
+      <div><dt>Duplicate payments in failure tests</dt><dd id="duplicates">—</dd></div>
+    </dl>
+    <section>
+      <h2>Real payments</h2>
+      <p>0.02 test USDC, paid through HSP on Ethereum Sepolia. The proof is recorded on HSK mainnet.</p>
+      <ul id="payments">
+        <li>30 Nov 2026 · <a href="https://sepolia.etherscan.io/tx/0x9aa8df915ac46f67dbd0d4120bae3e9d21ea754a2497722babf8963478ef22f1">Sepolia transfer</a> · <a href="https://hsk.blockscout.com/tx/0x62d046f0a6666a0c0f6d5a760e3f760bd183615e92961d0a51881b9c336b74d7">HSK mainnet record</a></li>
+      </ul>
+    </section>
+    <section>
+      <h2>Attack attempts</h2>
+      <p>Automated attempts to break the payment rules. Each was stopped before an order was created or a payment was signed. The 10 with a 400-range code ran against the demo room, which uses mock orders. The 12 with an HSP code ran against the signing and approval checks used for the real payment.</p>
+      <div class="scroll"><table><thead><tr><th scope="col">Attempt</th><th scope="col">Result</th></tr></thead><tbody id="attacks"></tbody></table></div>
+    </section>
+    <section>
+      <h2>Failure tests</h2>
+      <p>The HSP gateway is simulated here, so no funds move.</p>
+      <div class="scroll"><table><thead><tr><th scope="col">Failure</th><th scope="col">Result</th></tr></thead><tbody id="failures"></tbody></table></div>
+      <p>This also happened on the first real payment: the reply was not recognised, so Bill:ION looked up the result instead of paying again.</p>
+    </section>
+    <section>
+      <h2>Check it yourself</h2>
+      <ul>
+        <li><a href="https://hsk.blockscout.com/address/0x843213FAA21652fcd8F2eEBFb57ba95D91C40b00">HSK mainnet contract</a></li>
+        <li><a href="https://github.com/leewonjunlee-eng/bill-ion-hsk">Source code</a></li>
+        <li>Attack and failure tests: <code>node scripts/run-payment-checks.mjs</code></li>
+        <li>Payment and HSK records: <code>node scripts/verify-public-demo-evidence.mjs</code></li>
+      </ul>
+      <p id="ran"></p>
+    </section>
+  </main>
+</body>
+</html>

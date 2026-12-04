@@ -1,0 +1,11 @@
+.evidence section { margin-top: 2.5rem; }
+.evidence .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+.evidence .totals > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; border: 0; padding: 0; }
+.evidence .totals dd { margin: 0; font-size: 2.5rem; font-weight: 700; text-align: left; }
+.evidence .scroll { overflow-x: auto; }
+.evidence table { width: 100%; }
+.evidence th, .evidence td { text-align: left; }
+.evidence td:last-child { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; overflow-wrap: anywhere; }
+.evidence main > section > p { max-width: 65ch; }
+.evidence li { display: block; }
+.evidence code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; }
