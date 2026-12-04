@@ -10,17 +10,17 @@ A paid for the group. B left at 20:00, forty minutes before the extra snacks arr
 
 For the walkthrough in this checkout, run `npm start` and open [the local demo](http://localhost:4500/demo/hsp.html). Start with B's decrease rule off to try manual review, or enable it on the draft to follow this example.
 
-| Shared receipt, 9 units total | A, who prepaid | B | C |
+| Shared receipt, $90 total | A, who prepaid | B | C |
 | --- | ---: | ---: | ---: |
-| Original draft | 3 | 3 | 3 |
-| Revised after B's dispute | 3.5 | 2 | 3.5 |
+| Original draft | $30 | $30 | $30 |
+| Revised after B's dispute | $35 | $20 | $35 |
 
 1. Review B's dispute. The mediator proposes who shares each line, and the app computes the amounts. A reviews and sends the exact proposed revision, which records A's acceptance.
-2. B's prior opt-in permits the decrease within the same receipt, payee and currency, with no new line charged to B. The demo records B's consent against the new revision. C sees a 0.5 increase and must explicitly approve it.
+2. B's prior opt-in permits the decrease within the same receipt, payee and currency, with no new line charged to B. The demo records B's consent against the new revision. C sees a $5 increase and must explicitly approve it.
 3. Try the previous request. It returns `409 STALE_SNAPSHOT`. Try the current request while C is deciding. It returns `409 APPROVALS_MISSING`.
 4. Approve as C and prepare B's order. The walletless demo reserves one B → A order. C → A stays unpaid.
 
-The example needs **one additional confirmation after A sends the proposal**. The real HSP QA path independently requires three fresh wallet signatures over the exported revision and a separate payer authorization. The verified payment below was made with that signed QA path. It demonstrates settlement of the same allocation. No walletless interaction can spend funds.
+The example needs **one additional confirmation after A sends the proposal**. The real HSP QA path independently requires three fresh wallet signatures over the exported revision and a separate payer authorization. The verified payment below was made with that signed QA path. It demonstrates settlement of the same allocation at 1/1000 scale: B's $20 share was paid as 0.02 test USDC. No walletless interaction can spend funds.
 
 The claim and reply are synthetic. The walletless demo uses rule-based mediation. The local server can use Gemini when configured, falling back to rules on failure. Live-model behavior in this HSP demo was exercised with a test double. The separate base app provides the original room and mediation experience.
 

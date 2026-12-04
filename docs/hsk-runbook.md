@@ -27,7 +27,7 @@ $env:BILLION_HSP_DEMO = '1'
 npm start
 ```
 
-Open [the local persistent room](http://127.0.0.1:4500/hsp-demo.html). On the draft, enable B’s decrease rule. Review B’s dispute, check the proposed split and send it as A. Try the old request, then try the revised request before C approves. Review C’s increase from 3 to 3.5 and approve it. The local buttons demonstrate application consent. QA still requires three participant wallet signatures for this exact revision.
+Open [the local persistent room](http://127.0.0.1:4500/hsp-demo.html). On the draft, enable B’s decrease rule. Review B’s dispute, check the proposed split and send it as A. Try the old request, then try the revised request before C approves. Review C’s increase from $30 to $35 and approve it. The local buttons demonstrate application consent. QA still requires three participant wallet signatures for this exact revision.
 
 In **window 2**, create a fresh private output directory outside the checkout for the new receipt. Keep the server open. On a resumed run use the existing directory and files; start from the last recorded state. Commands in each following block depend on the preceding block succeeding.
 

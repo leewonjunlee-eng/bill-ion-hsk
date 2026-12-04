@@ -8,6 +8,8 @@ const messages = {
   MEDIATION_UNUSABLE: 'The agent’s proposal could not be applied. The draft is still current.',
   ROOM_NOT_FOUND: 'The local mock payment feature is turned off.',
 };
+// Display only: one receipt unit reads as $10. Hashes and payment terms keep the original values.
+const usd = (halfUnits) => '$' + halfUnits * 5;
 let state;
 let busy = false;
 
@@ -55,8 +57,8 @@ function approvalRow(actor) {
     button.onclick = () => act(() => request('/snapshots/' + current.id + '/propose', actor, { snapshotHash: current.hash }), 'A proposed this exact split and approved it.');
     row.append(button);
   } else {
-    const delta = (current.shares[actor] - previous.shares[actor]) / 2;
-    row.append(node('span', delta > 0 ? 'Share increases by ' + delta : 'Manual review'));
+    const delta = current.shares[actor] - previous.shares[actor];
+    row.append(node('span', delta > 0 ? 'Share increases by ' + usd(delta) : 'Manual review'));
     const button = node('button', delta > 0 ? 'Approve ' + who + '’s increase' : 'Approve ' + who + '’s share');
     button.id = 'approve-' + actor;
     button.type = 'button';
@@ -81,17 +83,17 @@ function render() {
     const row = document.createElement('li');
     const info = document.createElement('div');
     info.append(node('strong', line.label), node('small', line.time + ' · ' + line.members.join(', ').toUpperCase()));
-    row.append(info, node('span', line.halfUnits / 2 + ' units'));
+    row.append(info, node('span', usd(line.halfUnits)));
     return row;
   }));
   get('shares').replaceChildren(...requiredApprovers.map((actor) => {
     const row = document.createElement('tr');
     const name = node('th', actor.toUpperCase());
     name.scope = 'row';
-    const delta = (current.shares[actor] - before.shares[actor]) / 2;
-    const change = node('td', delta ? (delta > 0 ? '+' : '−') + Math.abs(delta) : '—');
+    const delta = current.shares[actor] - before.shares[actor];
+    const change = node('td', delta ? (delta > 0 ? '+' : '−') + usd(Math.abs(delta)) : '—');
     change.className = delta > 0 ? 'increase' : delta < 0 ? 'decrease' : '';
-    row.append(name, node('td', before.shares[actor] / 2), node('td', current.shares[actor] / 2), change);
+    row.append(name, node('td', usd(before.shares[actor])), node('td', usd(current.shares[actor])), change);
     return row;
   }));
   get('draft-actions').hidden = Boolean(previous);
@@ -105,8 +107,8 @@ function render() {
     : pending.length ? 'Awaiting ' + pending.map((id) => id.toUpperCase()).join(' and ') + ' for ' + current.id.toUpperCase() + '.'
     : 'Every member has accepted the current split. B can now prepare the order.';
   get('approvals').replaceChildren(...(previous ? requiredApprovers.map(approvalRow) : []));
-  get('amount').textContent = (Number(current.payment.atomicAmount) / 10 ** current.payment.decimals) + ' MOCK';
-  get('amount').title = '1 receipt unit equals 0.01 MOCK';
+  get('amount').textContent = usd(current.shares.b);
+  get('amount').title = 'Mock order amount: ' + (Number(current.payment.atomicAmount) / 10 ** current.payment.decimals) + ' MOCK';
   get('pay').disabled = busy || !previous || Boolean(payment);
   get('stale').disabled = busy || !previous;
   get('order').hidden = !payment;

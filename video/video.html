@@ -51,34 +51,34 @@
 
 <section class="scene center" data-len="5">
   <h1>Bill<span style="color:var(--tint)">:ION</span></h1>
-  <p class="lead">B left before the last order. Why does B still owe 3?</p>
+  <p class="lead">B left before the last order. Why does B still owe $30?</p>
 </section>
 <section class="scene with-phone" data-len="9" data-phone='[[0,"start","receipt"],[4,"opted","revise"]]' data-taps='[]'>
   <div class="eyebrow">A shared receipt</div><h2>One receipt. Three people. One disputed item.</h2>
-  <p class="lead">A paid 9 units. The draft splits everything equally. B allows an agent to accept a smaller share of the same items.</p>
+  <p class="lead">A paid $90. The draft splits everything equally. B allows an agent to accept a smaller share of the same items.</p>
 </section>
 <section class="scene with-phone" data-len="10" data-phone='[[0,"revised","mediation"],[5,"revised","shares"]]' data-taps='[]'>
   <div class="eyebrow">Agent mediation</div><h2>B left at 20:00. Snacks arrived at 20:40.</h2>
-  <p class="lead">The mediator revises who shares the snacks. The server calculates A 3.5, B 2 and C 3.5. This recording uses synthetic facts and rule-based mediation.</p>
+  <p class="lead">The mediator revises who shares the snacks. The server calculates A $35, B $20 and C $35. This recording uses synthetic facts and rule-based mediation.</p>
 </section>
 <section class="scene with-phone" data-len="9" data-phone='[[0,"proposed","payment"],[5,"stale","status"]]' data-taps='[]'>
-  <div class="eyebrow">Old request for 3 units</div><h2>The draft stops here.</h2>
+  <div class="eyebrow">Old request for $30</div><h2>The draft stops here.</h2>
   <p class="lead">A sends the revised proposal. B&rsquo;s agent accepts the decrease under B&rsquo;s rule. Trying the earlier split still fails.</p>
   <div class="code bad">409 STALE_SNAPSHOT</div>
 </section>
 <section class="scene with-phone" data-len="9" data-phone='[[0,"missing","status"],[5,"accepted","payment"]]' data-taps='[]'>
-  <div class="eyebrow">C&rsquo;s share rises by 0.5</div><h2>Only C needs a follow-up.</h2>
+  <div class="eyebrow">C&rsquo;s share rises by $5</div><h2>Only C needs a follow-up.</h2>
   <p class="lead">The payment stays blocked until C accepts the increase. Each approval belongs to the revised split.</p>
 </section>
 <section class="scene with-phone" data-len="7" data-phone='[[0,"created","status"],[4,"created","log"]]' data-taps='[]'>
   <div class="eyebrow">Walletless demonstration</div><h2>One order for B&rsquo;s share.</h2>
-  <p class="lead">The demo reserves B &rarr; A for 2 units. C&rsquo;s balance stays open.</p>
+  <p class="lead">The demo reserves B &rarr; A for $20. C&rsquo;s balance stays open.</p>
   <div class="code good">201 &middot; mock order</div>
 </section>
 <section class="scene" data-len="11">
   <div class="eyebrow">Recorded HSP QA payment &middot; separate signed run</div>
   <h2>0.02 test USDC moved on Sepolia.</h2>
-  <p class="lead">Three wallets signed matching terms. After an unclear submit reply, a separate query confirmed payment without sending it twice.</p>
+  <p class="lead">Three wallets signed the same split at 1/1000 scale. After an unclear submit reply, a separate query confirmed payment without sending it twice.</p>
   <div class="row"><div class="card"><b>Sepolia &middot; block 12,237,824</b><span>AuthorizationUsed and Transfer in transaction 0x9aa8df91&hellip;8ef22f1</span></div>
   <div class="card"><b>HSK testnet &middot; block 36,391,591</b><span>The registry links that transfer to the approved revision. Record 0x801db0aa&hellip;8948dc4</span></div>
   <div class="card"><b>HSK mainnet &middot; block 30,876,897</b><span>The same evidence, recorded on chain 177. Record 0x62d046f0&hellip;6b74d7</span></div></div>
